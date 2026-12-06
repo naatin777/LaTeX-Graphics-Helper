@@ -4,7 +4,7 @@ import { restore, stub } from 'sinon';
 import * as vscode from 'vscode';
 
 import { localeMap } from '../../locale_map';
-import { processUrisWithProgress } from '../../utils/process_urls_with_progress';
+import { processUrisWithProgress } from '../../utils/process_uris_with_progress';
 
 describe('processUrisWithProgress', () => {
     let getWorkspaceFolderStub: SinonStub;
