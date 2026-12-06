@@ -124,6 +124,15 @@ describe('LatexSnippet', () => {
             expect(snippet.snippet.value).to.equal('centering');
         });
 
+        it('揃え位置が複数あるときは選択肢プレースホルダーを生成する', () => {
+            appConfig.figureAlignmentOptions = ['\\centering', '\\raggedright'];
+            const snippet = new LatexSnippet(appConfig);
+
+            snippet.appendFigureAlignment();
+
+            expect(snippet.snippet.value).to.equal('${1|\\\\centering,\\\\raggedright|}');
+        });
+
         it('graphics オプションが複数あるときは選択肢プレースホルダーを生成する', () => {
             const snippet = new LatexSnippet(appConfig);
 
@@ -131,6 +140,93 @@ describe('LatexSnippet', () => {
 
             expect(snippet.snippet.value).to.equal(
                 '${1|[width=\\\\linewidth],[width=0.8\\\\linewidth]|}',
+            );
+        });
+
+        it('graphics オプションが1つだけのときはそのまま追加する', () => {
+            appConfig.figureGraphicsOptions = ['[width=0.8\\linewidth]'];
+            const snippet = new LatexSnippet(appConfig);
+
+            snippet.appendGraphicsOptions();
+
+            expect(snippet.snippet.value).to.equal('[width=0.8\\\\linewidth]');
+        });
+
+        it('subfigure の垂直揃えオプションが複数あるときは選択肢プレースホルダーを生成する', () => {
+            const snippet = new LatexSnippet(appConfig);
+
+            snippet.appendSubfigureVerticalAlignment();
+
+            expect(snippet.snippet.value).to.equal('${1|t,c,b|}');
+        });
+
+        it('subfigure の垂直揃えオプションが1つだけのときはそのまま追加する', () => {
+            appConfig.subfigureVerticalAlignmentOptions = ['[t]'];
+            const snippet = new LatexSnippet(appConfig);
+
+            snippet.appendSubfigureVerticalAlignment();
+
+            expect(snippet.snippet.value).to.equal('[t]');
+        });
+
+        it('subfigure の幅オプションが複数あるときは選択肢プレースホルダーを生成する', () => {
+            const snippet = new LatexSnippet(appConfig);
+
+            snippet.appendSubfigureWidth();
+
+            expect(snippet.snippet.value).to.equal('${1|0.45\\\\linewidth,0.9\\\\linewidth|}');
+        });
+
+        it('subfigure の幅オプションが1つだけのときはそのまま追加する', () => {
+            appConfig.subfigureWidthOptions = ['{0.45\\linewidth}'];
+            const snippet = new LatexSnippet(appConfig);
+
+            snippet.appendSubfigureWidth();
+
+            expect(snippet.snippet.value).to.equal('{0.45\\\\linewidth\\}');
+        });
+
+        it('subfigure の間隔オプションが複数あるときは選択肢プレースホルダーを生成する', () => {
+            const snippet = new LatexSnippet(appConfig);
+
+            snippet.appendSubfigureSpacing();
+
+            expect(snippet.snippet.value).to.equal('${1|\\\\hfill,\\\\quad|}');
+        });
+
+        it('subfigure の間隔オプションが1つだけのときはそのまま追加する', () => {
+            appConfig.subfigureSpacingOptions = ['\\hfill'];
+            const snippet = new LatexSnippet(appConfig);
+
+            snippet.appendSubfigureSpacing();
+
+            expect(snippet.snippet.value).to.equal('\\\\hfill');
+        });
+
+        it('オプション配列が空のときは何も追加せずプレースホルダー番号も進めない', () => {
+            appConfig.figurePlacementOptions = [];
+            appConfig.subfigureVerticalAlignmentOptions = [];
+            appConfig.subfigureWidthOptions = [];
+            appConfig.subfigureSpacingOptions = [];
+            const snippet = new LatexSnippet(appConfig);
+
+            snippet
+                .appendFigurePlacement()
+                .appendSubfigureVerticalAlignment()
+                .appendSubfigureWidth()
+                .appendSubfigureSpacing()
+                .appendPlaceholder('caption');
+
+            expect(snippet.snippet.value).to.equal('${1:caption}');
+        });
+
+        it('複数の選択肢を連続追加したときにプレースホルダー番号が連番になる', () => {
+            const snippet = new LatexSnippet(appConfig);
+
+            snippet.appendSubfigureVerticalAlignment().appendSubfigureWidth();
+
+            expect(snippet.snippet.value).to.equal(
+                '${1|t,c,b|}${2|0.45\\\\linewidth,0.9\\\\linewidth|}',
             );
         });
     });
