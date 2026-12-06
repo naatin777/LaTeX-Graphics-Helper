@@ -10,7 +10,6 @@ import * as vscode from 'vscode';
 
 import type { AppConfig } from '../../configuration';
 import { convertDrawioToPdf } from '../../core/convert_drawio_to_pdf';
-import type { DrawioPath, ExecutablePath, PdfTemplatePath } from '../../type';
 import type { ExecFileInWorkspaceOptions } from '../../utils/exec_file_in_workspace';
 import * as execFileUtils from '../../utils/exec_file_in_workspace';
 
@@ -126,8 +125,8 @@ describe('convertDrawioToPdf', () => {
     let appConfig: AppConfig;
 
     const filePath = (...segments: string[]) => path.join(directory, ...segments);
-    const convert = (inputPath: string, outputTemplatePath: PdfTemplatePath) =>
-        convertDrawioToPdf(appConfig, inputPath as DrawioPath, outputTemplatePath, workspaceFolder);
+    const convert = (inputPath: string, outputTemplatePath: string) =>
+        convertDrawioToPdf(appConfig, inputPath, outputTemplatePath, workspaceFolder);
 
     const writeDrawio = async (name: string, tabs: string[]) => {
         const target = filePath(name);
@@ -156,8 +155,8 @@ describe('convertDrawioToPdf', () => {
             index: 0,
         };
         appConfig = {
-            execPathDrawio: 'drawio' as ExecutablePath,
-            execPathPdfcrop: 'pdfcrop' as ExecutablePath,
+            execPathDrawio: 'drawio',
+            execPathPdfcrop: 'pdfcrop',
         } as AppConfig;
     });
 
@@ -173,7 +172,7 @@ describe('convertDrawioToPdf', () => {
 
             const outputPaths = await convert(
                 inputPath,
-                '${fileDirname}/${fileBasenameNoExtension}/${page}.pdf' as PdfTemplatePath,
+                '${fileDirname}/${fileBasenameNoExtension}/${page}.pdf',
             );
 
             expect(outputPaths).to.deep.equal([
@@ -207,7 +206,7 @@ describe('convertDrawioToPdf', () => {
 
             const outputPaths = await convert(
                 inputPath,
-                '${fileDirname}/${fileBasenameNoExtension}-${page}.pdf' as PdfTemplatePath,
+                '${fileDirname}/${fileBasenameNoExtension}-${page}.pdf',
             );
 
             expect(outputPaths).to.deep.equal([
@@ -249,10 +248,7 @@ describe('convertDrawioToPdf', () => {
             const existingPdf = await writeExistingPdf('diagram.pdf', 3);
             stubExecFile({ pageCount: 1 });
 
-            const outputPaths = await convert(
-                inputPath,
-                '${fileDirname}/converted-${page}.pdf' as PdfTemplatePath,
-            );
+            const outputPaths = await convert(inputPath, '${fileDirname}/converted-${page}.pdf');
 
             expect(outputPaths).to.deep.equal([filePath('converted-tab.pdf')]);
             expect(await readPdfPageCount(outputPaths[0])).to.equal(1);
@@ -272,10 +268,7 @@ describe('convertDrawioToPdf', () => {
             const existingPdf = await writeExistingPdf('diagram.pdf', 2);
             stubExecFile({ editableImageXml: createDrawioXml(['tab']), pageCount: 1 });
 
-            const outputPaths = await convert(
-                inputPath,
-                '${fileDirname}/image-${page}.pdf' as PdfTemplatePath,
-            );
+            const outputPaths = await convert(inputPath, '${fileDirname}/image-${page}.pdf');
 
             expect(outputPaths).to.deep.equal([filePath('image-tab.pdf')]);
             expect(await readPdfPageCount(outputPaths[0])).to.equal(1);
@@ -297,10 +290,7 @@ describe('convertDrawioToPdf', () => {
             const failure = new Error('drawio export failed');
             stubExecFile({ pageCount: 1, failPhase: { phase: 'pdf', error: failure } });
 
-            await assert.rejects(
-                convert(inputPath, '${fileDirname}/out-${page}.pdf' as PdfTemplatePath),
-                failure,
-            );
+            await assert.rejects(convert(inputPath, '${fileDirname}/out-${page}.pdf'), failure);
             expect(await readFile(existingPdf.path)).to.deep.equal(existingPdf.bytes);
             expect(await listFiles(directory)).to.have.members(['diagram.drawio', 'diagram.pdf']);
         });
@@ -314,10 +304,7 @@ describe('convertDrawioToPdf', () => {
                 failPhase: { phase: 'pdf', error: failure },
             });
 
-            await assert.rejects(
-                convert(inputPath, '${fileDirname}/out-${page}.pdf' as PdfTemplatePath),
-                failure,
-            );
+            await assert.rejects(convert(inputPath, '${fileDirname}/out-${page}.pdf'), failure);
             expect(await listFiles(directory)).to.have.members(['diagram.drawio.png']);
         });
 
@@ -331,10 +318,7 @@ describe('convertDrawioToPdf', () => {
                 failPhase: { phase: 'crop', error: failure },
             });
 
-            await assert.rejects(
-                convert(inputPath, '${fileDirname}/out-${page}.pdf' as PdfTemplatePath),
-                failure,
-            );
+            await assert.rejects(convert(inputPath, '${fileDirname}/out-${page}.pdf'), failure);
             expect(await readFile(existingPdf.path)).to.deep.equal(existingPdf.bytes);
             expect(await listFiles(directory)).to.have.members([
                 'diagram.drawio.png',
@@ -353,8 +337,7 @@ describe('convertDrawioToPdf', () => {
                     [secondInputPath, 1],
                 ]),
             });
-            const template =
-                '${fileDirname}/${fileBasenameNoExtension}-${page}.pdf' as PdfTemplatePath;
+            const template = '${fileDirname}/${fileBasenameNoExtension}-${page}.pdf';
 
             const [firstOutputs, secondOutputs] = await Promise.all([
                 convert(firstInputPath, template),
@@ -388,11 +371,8 @@ describe('convertDrawioToPdf', () => {
             });
 
             const [drawioOutputs, imageOutputs] = await Promise.all([
-                convert(
-                    drawioInputPath,
-                    '${fileDirname}/from-drawio-${page}.pdf' as PdfTemplatePath,
-                ),
-                convert(imageInputPath, '${fileDirname}/from-image-${page}.pdf' as PdfTemplatePath),
+                convert(drawioInputPath, '${fileDirname}/from-drawio-${page}.pdf'),
+                convert(imageInputPath, '${fileDirname}/from-image-${page}.pdf'),
             ]);
 
             expect(drawioOutputs).to.deep.equal([

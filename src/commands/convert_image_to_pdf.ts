@@ -5,7 +5,6 @@ import { getAppConfig } from '../configuration';
 import { convertBitmapToPdf } from '../core/convert_bitmap_to_pdf';
 import { convertSvgToPdf } from '../core/convert_svg_to_pdf';
 import { localeMap } from '../locale_map';
-import type { JpegPath, PngPath, SvgPath } from '../type';
 import { processUrisWithProgress } from '../utils/process_urls_with_progress';
 
 export function runConvertPngToPdfCommand(
@@ -30,7 +29,7 @@ export function runConvertPngToPdfCommand(
                 uris,
                 async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
                     await convertBitmapToPdf(
-                        fileUri.fsPath as PngPath,
+                        fileUri.fsPath,
                         appConfig.outputPathConvertPngToPdf,
                         workspaceFolder,
                         'png',
@@ -66,7 +65,7 @@ export function runConvertJpegToPdfCommand(
                 uris,
                 async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
                     await convertBitmapToPdf(
-                        fileUri.fsPath as JpegPath,
+                        fileUri.fsPath,
                         appConfig.outputPathConvertJpegToPdf,
                         workspaceFolder,
                         'jpeg',
@@ -103,7 +102,7 @@ export function runConvertSvgToPdfCommand(
                 async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
                     await convertSvgToPdf(
                         appConfig,
-                        fileUri.fsPath as SvgPath,
+                        fileUri.fsPath,
                         appConfig.outputPathConvertSvgToPdf,
                         workspaceFolder,
                     );

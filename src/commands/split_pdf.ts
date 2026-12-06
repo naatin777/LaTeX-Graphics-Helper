@@ -4,7 +4,6 @@ import type { AppConfig } from '../configuration';
 import { getAppConfig } from '../configuration';
 import { splitPdf } from '../core/split_pdf';
 import { localeMap } from '../locale_map';
-import type { PdfPath } from '../type';
 import { processUrisWithProgress } from '../utils/process_urls_with_progress';
 
 export function runSplitPdfCommand(
@@ -28,11 +27,7 @@ export function runSplitPdfCommand(
                 progress,
                 uris,
                 async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
-                    await splitPdf(
-                        fileUri.fsPath as PdfPath,
-                        appConfig.outputPathSplitPdf,
-                        workspaceFolder,
-                    );
+                    await splitPdf(fileUri.fsPath, appConfig.outputPathSplitPdf, workspaceFolder);
                 },
             );
             error.forEach((value) => {

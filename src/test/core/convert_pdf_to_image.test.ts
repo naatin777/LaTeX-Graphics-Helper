@@ -14,19 +14,18 @@ import {
     convertPdfToPng,
     convertPdfToSvg,
 } from '../../core/convert_pdf_to_image';
-import type { JpegTemplatePath, PdfPath, PngTemplatePath, SvgTemplatePath } from '../../type';
 import * as execFileUtils from '../../utils/exec_file_in_workspace';
 
 describe('PDF 画像変換の安全性', () => {
     let dir: string;
-    let input: PdfPath;
+    let input: string;
     let workspace: vscode.WorkspaceFolder;
     const config = { execPathPdftocairo: 'pdftocairo' } as AppConfig;
 
     beforeEach(async () => {
         dir = await mkdtemp(path.join(os.tmpdir(), 'lgh-image-'));
         workspace = { uri: vscode.Uri.file(dir), name: 'workspace', index: 0 };
-        input = path.join(dir, '日本語 source.pdf') as PdfPath;
+        input = path.join(dir, '日本語 source.pdf');
         const pdf = await PDFDocument.create();
         pdf.addPage();
         await writeFile(input, await pdf.save());
@@ -47,9 +46,9 @@ describe('PDF 画像変換の安全性', () => {
             const outputDir = path.join(dir, 'output');
             await mkdir(sourceDir);
             await mkdir(outputDir);
-            const source = path.join(sourceDir, 'source.pdf') as PdfPath;
+            const source = path.join(sourceDir, 'source.pdf');
             await rename(input, source);
-            const output = path.join(outputDir, 'image.svg') as SvgTemplatePath;
+            const output = path.join(outputDir, 'image.svg');
             const execStub = stub(execFileUtils, 'execFileInWorkspace').callsFake(
                 async (_command, args) => {
                     await writeFile(args[1], '<svg/>');
@@ -87,10 +86,10 @@ describe('PDF 画像変換の安全性', () => {
 
                 const conversion =
                     format === 'png'
-                        ? convertPdfToPng(config, input, output as PngTemplatePath, workspace)
+                        ? convertPdfToPng(config, input, output, workspace)
                         : format === 'jpeg'
-                          ? convertPdfToJpeg(config, input, output as JpegTemplatePath, workspace)
-                          : convertPdfToSvg(config, input, output as SvgTemplatePath, workspace);
+                          ? convertPdfToJpeg(config, input, output, workspace)
+                          : convertPdfToSvg(config, input, output, workspace);
                 await assert.rejects(conversion, /conversion failed/);
                 expect(await readFile(intermediate, 'utf8')).to.equal('preserve');
                 expect(await readFile(input)).to.deep.equal(before);

@@ -6,14 +6,13 @@ import * as vscode from 'vscode';
 import { Parser } from 'xml2js';
 
 import type { AppConfig } from '../configuration';
-import type { DrawioPath, PdfPath, PdfTemplatePath } from '../type';
 import { createFolder } from '../utils/create_folder';
 import { execFileInWorkspace } from '../utils/exec_file_in_workspace';
 import { generatePathFromTemplate } from '../utils/generate_path_from_template';
 import { cropPdf } from './crop_pdf';
 import { splitPdf } from './split_pdf';
 
-async function getDrawioTabs(inputPath: DrawioPath): Promise<string[]> {
+async function getDrawioTabs(inputPath: string): Promise<string[]> {
     const xmlData = await vscode.workspace.fs.readFile(vscode.Uri.file(inputPath));
     const parser = new Parser();
     const result = await parser.parseStringPromise(xmlData.toString());
@@ -21,12 +20,12 @@ async function getDrawioTabs(inputPath: DrawioPath): Promise<string[]> {
     return diagrams.map((diagram: any) => diagram.$.name);
 }
 
-function isEditableDrawioImage(inputPath: DrawioPath): boolean {
+function isEditableDrawioImage(inputPath: string): boolean {
     const fileName = path.basename(inputPath).toLowerCase();
     return /\.(drawio|dio)\.(png|svg)$/.test(fileName);
 }
 
-function getDrawioOutputBasePath(inputPath: DrawioPath): string {
+function getDrawioOutputBasePath(inputPath: string): string {
     if (isEditableDrawioImage(inputPath)) {
         return inputPath.replace(/\.(drawio|dio)\.(png|svg)$/i, '');
     }
@@ -37,12 +36,12 @@ function getDrawioOutputBasePath(inputPath: DrawioPath): string {
 
 export async function convertDrawioToPdf(
     appConfig: AppConfig,
-    inputPath: DrawioPath,
-    outputTemplatePath: PdfTemplatePath,
+    inputPath: string,
+    outputTemplatePath: string,
     workspaceFolder: vscode.WorkspaceFolder,
-): Promise<PdfPath[]> {
+): Promise<string[]> {
     const outputBasePath = getDrawioOutputBasePath(inputPath);
-    const logicalPdfPath = `${outputBasePath}.pdf` as PdfPath;
+    const logicalPdfPath = `${outputBasePath}.pdf`;
     const temporaryPaths: string[] = [];
 
     async function reserveTemporaryPath(extension: string): Promise<string> {
@@ -56,12 +55,12 @@ export async function convertDrawioToPdf(
     }
 
     try {
-        const temporaryPdfPath = (await reserveTemporaryPath('.pdf')) as PdfPath;
+        const temporaryPdfPath = await reserveTemporaryPath('.pdf');
         let conversionInputPath = inputPath;
 
         if (isEditableDrawioImage(inputPath)) {
             // Keep the `.drawio` suffix so Draw.io reads the extracted file as XML.
-            conversionInputPath = (await reserveTemporaryPath('.drawio')) as DrawioPath;
+            conversionInputPath = await reserveTemporaryPath('.drawio');
             await execFileInWorkspace(
                 appConfig.execPathDrawio,
                 ['-x', '-f', 'xml', '-o', conversionInputPath, inputPath],
@@ -97,14 +96,14 @@ export async function convertDrawioToPdf(
  */
 export async function convertDrawioToPdfDirectly(
     appConfig: AppConfig,
-    inputPath: DrawioPath,
-    outputTemplatePath: PdfTemplatePath,
+    inputPath: string,
+    outputTemplatePath: string,
     workspaceFolder: vscode.WorkspaceFolder,
-): Promise<PdfPath> {
+): Promise<string> {
     const outputBasePath = getDrawioOutputBasePath(inputPath);
     const outputPath = generatePathFromTemplate(
         outputTemplatePath,
-        `${outputBasePath}.pdf` as PdfPath,
+        `${outputBasePath}.pdf`,
         workspaceFolder,
     );
 
