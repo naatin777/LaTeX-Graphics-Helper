@@ -12,6 +12,7 @@ export default defineConfig({
 	version: '1.107.0',
 	workspaceFolder,
 	mocha: {
+		ui: 'bdd',
 		timeout: 20000,
 	},
 });

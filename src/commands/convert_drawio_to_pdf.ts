@@ -17,7 +17,7 @@ export function runConvertDrawioToPdfCommand(
         return;
     }
 
-    vscode.window.withProgress(
+    return vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
             title: localeMap('convertDrawioToPdfProcess'),
@@ -53,7 +53,7 @@ export function runConvertDrawioToPdfDirectlyCommand(
         return;
     }
 
-    vscode.window.withProgress(
+    return vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
             title: localeMap('convertDrawioToPdfDirectlyProcess'),

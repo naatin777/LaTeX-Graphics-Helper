@@ -1,5 +1,4 @@
-import * as assert from 'node:assert';
-
+import { expect } from 'chai';
 import type { SinonStub } from 'sinon';
 import { restore, stub } from 'sinon';
 import * as vscode from 'vscode';
@@ -7,10 +6,11 @@ import * as vscode from 'vscode';
 import { localeMap } from '../../locale_map';
 import { processUrisWithProgress } from '../../utils/process_urls_with_progress';
 
-suite('process_urls_with_progress のテストスイート', () => {
+describe('processUrisWithProgress', () => {
     let getWorkspaceFolderStub: SinonStub;
     let progressReportStub: SinonStub;
     let taskStub: SinonStub;
+    let progress: vscode.Progress<{ message?: string; increment?: number }>;
 
     const workspaceFolder: vscode.WorkspaceFolder = {
         uri: vscode.Uri.file('/test/workspace'),
@@ -18,91 +18,80 @@ suite('process_urls_with_progress のテストスイート', () => {
         index: 0,
     };
 
-    setup(() => {
+    beforeEach(() => {
         getWorkspaceFolderStub = stub(vscode.workspace, 'getWorkspaceFolder');
         progressReportStub = stub();
         taskStub = stub();
+        progress = { report: progressReportStub };
     });
 
-    teardown(() => {
+    afterEach(() => {
         restore();
     });
 
-    test('すべての URI を正常に処理する', async () => {
-        const mockProgress = {
-            report: progressReportStub,
-        };
+    context('すべての URI が正常に処理できるとき', () => {
+        it('各 URI にタスクを実行して進捗を報告し、エラーを返さない', async () => {
+            const uris = [
+                vscode.Uri.file('/test/workspace/file1.txt'),
+                vscode.Uri.file('/test/workspace/file2.txt'),
+            ];
+            getWorkspaceFolderStub.returns(workspaceFolder);
+            taskStub.resolves();
 
-        const uris = [
-            vscode.Uri.file('/test/workspace/file1.txt'),
-            vscode.Uri.file('/test/workspace/file2.txt'),
-        ];
-        getWorkspaceFolderStub.returns(workspaceFolder);
-        taskStub.resolves();
+            const errors = await processUrisWithProgress(progress, uris, taskStub);
 
-        const errors = await processUrisWithProgress(mockProgress as any, uris, taskStub);
-
-        assert.strictEqual(errors.length, 0);
-        assert.strictEqual(taskStub.callCount, 2);
-        assert.strictEqual(progressReportStub.callCount, 2);
-        assert.deepStrictEqual(progressReportStub.firstCall.args[0], {
-            increment: 50,
-            message: '1/2: file1.txt',
+            expect(errors).to.have.lengthOf(0);
+            expect(taskStub.callCount).to.equal(2);
+            expect(progressReportStub.callCount).to.equal(2);
+            expect(progressReportStub.firstCall.args[0]).to.deep.equal({
+                increment: 50,
+                message: '1/2: file1.txt',
+            });
+            expect(progressReportStub.secondCall.args[0]).to.deep.equal({
+                increment: 50,
+                message: '2/2: file2.txt',
+            });
         });
-        assert.deepStrictEqual(progressReportStub.secondCall.args[0], {
-            increment: 50,
-            message: '2/2: file2.txt',
+
+        it('URI リストが空のときはタスク実行も進捗報告も行わない', async () => {
+            const uris: vscode.Uri[] = [];
+
+            const errors = await processUrisWithProgress(progress, uris, taskStub);
+
+            expect(errors).to.have.lengthOf(0);
+            expect(taskStub.notCalled).to.equal(true);
+            expect(progressReportStub.notCalled).to.equal(true);
         });
     });
 
-    test('失敗したタスクのエラーを返す', async () => {
-        const mockProgress = {
-            report: progressReportStub,
-        };
+    context('処理中にエラーが発生するとき', () => {
+        it('一部のタスクが失敗しても全 URI を処理し、失敗した URI と理由を返す', async () => {
+            const error = new Error('Task failed');
+            const uris = [
+                vscode.Uri.file('/test/workspace/file1.txt'),
+                vscode.Uri.file('/test/workspace/file2.txt'),
+            ];
+            getWorkspaceFolderStub.returns(workspaceFolder);
+            taskStub.onFirstCall().resolves();
+            taskStub.onSecondCall().rejects(error);
 
-        const uris = [
-            vscode.Uri.file('/test/workspace/file1.txt'),
-            vscode.Uri.file('/test/workspace/file2.txt'),
-        ];
-        const error = new Error('Task failed');
-        getWorkspaceFolderStub.returns(workspaceFolder);
-        taskStub.onFirstCall().resolves();
-        taskStub.onSecondCall().rejects(error);
+            const errors = await processUrisWithProgress(progress, uris, taskStub);
 
-        const errors = await processUrisWithProgress(mockProgress as any, uris, taskStub);
+            expect(errors).to.deep.equal([{ uri: uris[1], reason: error }]);
+            expect(taskStub.callCount).to.equal(2);
+            expect(progressReportStub.callCount).to.equal(2);
+        });
 
-        assert.strictEqual(errors.length, 1);
-        assert.deepStrictEqual(errors[0], { uri: uris[1], reason: error });
-        assert.strictEqual(taskStub.callCount, 2);
-        assert.strictEqual(progressReportStub.callCount, 2);
-    });
+        it('ワークスペースフォルダーが見つからないときはタスクを実行せずエラーを返す', async () => {
+            const uris = [vscode.Uri.file('/test/workspace/file1.txt')];
+            getWorkspaceFolderStub.returns(undefined);
 
-    test('ワークスペースフォルダーが見つからない場合はエラーを返す', async () => {
-        const mockProgress = {
-            report: progressReportStub,
-        };
+            const errors = await processUrisWithProgress(progress, uris, taskStub);
 
-        const uris = [vscode.Uri.file('/test/workspace/file1.txt')];
-        getWorkspaceFolderStub.returns(undefined);
-
-        const errors = await processUrisWithProgress(mockProgress as any, uris, taskStub);
-
-        assert.strictEqual(errors.length, 1);
-        assert.strictEqual(errors[0].reason.message, localeMap('workspaceFolderNotFound'));
-        assert.strictEqual(taskStub.notCalled, true);
-        assert.strictEqual(progressReportStub.callCount, 1);
-    });
-
-    test('URI のリストが空の場合を処理する', async () => {
-        const mockProgress = {
-            report: progressReportStub,
-        };
-
-        const uris: vscode.Uri[] = [];
-        const errors = await processUrisWithProgress(mockProgress as any, uris, taskStub);
-
-        assert.strictEqual(errors.length, 0);
-        assert.ok(taskStub.notCalled);
-        assert.ok(progressReportStub.notCalled);
+            expect(errors).to.have.lengthOf(1);
+            expect(errors[0].reason.message).to.equal(localeMap('workspaceFolderNotFound'));
+            expect(taskStub.notCalled).to.equal(true);
+            expect(progressReportStub.callCount).to.equal(1);
+        });
     });
 });

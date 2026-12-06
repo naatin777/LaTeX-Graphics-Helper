@@ -1,31 +1,56 @@
-import * as assert from 'node:assert';
-
-import * as vscode from 'vscode';
+import { expect } from 'chai';
 
 import { escapeLatex, escapeLatexLabel } from '../../utils/escape';
 
-suite('エスケープのテストスイート', () => {
-    suiteTeardown(() => {
-        vscode.window.showInformationMessage('All tests done!');
+describe('エスケープ処理', () => {
+    context('escapeLatex', () => {
+        const cases = [
+            {
+                description: '記号とテキストが混在する文字列',
+                input: '123 abc &#$@|',
+                expected: '123 abc \\&\\#\\$@\\textbar ',
+            },
+            {
+                description: '山括弧が連続する文字列',
+                input: '!<>><?',
+                expected: '!\\textless \\textgreater \\textgreater \\textless ?',
+            },
+            {
+                description: 'パーセントと波括弧が連続する文字列',
+                input: '%%%}}{{',
+                expected: '\\%\\%\\%\\}\\}\\{\\{',
+            },
+            {
+                description: 'すべての特殊文字を含む文字列',
+                input: 'a\\b%c{d}e&f#g$h^i~j_k|l<m>n',
+                expected:
+                    'a\\textbackslash b\\%c\\{d\\}e\\&f\\#g\\$h\\textasciicircum i\\textasciitilde j\\_k\\textbar l\\textless m\\textgreater n',
+            },
+        ];
+
+        for (const { description, input, expected } of cases) {
+            it(`${description}を LaTeX コマンドへ置換する`, () => {
+                const escaped = escapeLatex(input);
+
+                expect(escaped).to.equal(expected);
+            });
+        }
     });
 
-    test('escapeLatex が LaTeX の特殊文字をエスケープする', () => {
-        assert.strictEqual(escapeLatex('123 abc &#$@|'), '123 abc \\&\\#\\$@\\textbar ');
-        assert.strictEqual(
-            escapeLatex('!<>><?'),
-            '!\\textless \\textgreater \\textgreater \\textless ?',
-        );
-        assert.strictEqual(escapeLatex('%%%}}{{'), '\\%\\%\\%\\}\\}\\{\\{');
-        assert.strictEqual(
-            escapeLatex('a\\b%c{d}e&f#g$h^i~j_k|l<m>n'),
-            'a\\textbackslash b\\%c\\{d\\}e\\&f\\#g\\$h\\textasciicircum i\\textasciitilde j\\_k\\textbar l\\textless m\\textgreater n',
-        );
-    });
+    context('escapeLatexLabel', () => {
+        const cases = [
+            { input: 'a\\b%c{d}e&f#g', expected: 'abcde&fg' },
+            { input: '_}{{}_\\+##+\\-%%-', expected: '__++--' },
+            { input: 'a&1b%[2c]&3', expected: 'a&1b[2c]&3' },
+            { input: '\\\\\\{{{{{}}}}}##?><!', expected: '?><!' },
+        ];
 
-    test('escapeLatexLabel がラベル用に文字を除去する', () => {
-        assert.strictEqual(escapeLatexLabel('a\\b%c{d}e&f#g'), 'abcde&fg');
-        assert.strictEqual(escapeLatexLabel('_}{{}_\\+##+\\-%%-'), '__++--');
-        assert.strictEqual(escapeLatexLabel('a&1b%[2c]&3'), 'a&1b[2c]&3');
-        assert.strictEqual(escapeLatexLabel('\\\\\\{{{{{}}}}}##?><!'), '?><!');
+        for (const { input, expected } of cases) {
+            it(`${JSON.stringify(input)} からラベルに使える文字だけを残す`, () => {
+                const label = escapeLatexLabel(input);
+
+                expect(label).to.equal(expected);
+            });
+        }
     });
 });

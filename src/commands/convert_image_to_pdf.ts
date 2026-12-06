@@ -18,7 +18,7 @@ export function runConvertPngToPdfCommand(
         return;
     }
 
-    vscode.window.withProgress(
+    return vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
             title: localeMap('convertPngToPdfProcess'),
@@ -54,7 +54,7 @@ export function runConvertJpegToPdfCommand(
         return;
     }
 
-    vscode.window.withProgress(
+    return vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
             title: localeMap('convertJpegToPdfProcess'),
@@ -90,7 +90,7 @@ export function runConvertSvgToPdfCommand(
         return;
     }
 
-    vscode.window.withProgress(
+    return vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
             title: localeMap('convertSvgToPdfProcess'),
