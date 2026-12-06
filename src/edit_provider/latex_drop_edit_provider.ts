@@ -5,8 +5,7 @@ import * as vscode from 'vscode';
 import type { AppConfig } from '../configuration';
 import { getAppConfig } from '../configuration';
 import { localeMap } from '../locale_map';
-import { escapeLatex, escapeLatexLabel } from '../utils/escape';
-import { LatexSnippet } from '../utils/latex_snippet';
+import { createMultipleFigureSnippet, createSingleFigureSnippet } from './figure_snippet';
 
 export class LatexDropEditProvider implements vscode.DocumentDropEditProvider {
     async provideDocumentDropEdits(
@@ -40,109 +39,17 @@ export class LatexDropEditProvider implements vscode.DocumentDropEditProvider {
         );
 
         if (uris.length === 1) {
-            const singlePdfSnippet = this.createSinglePdfSnippet(
+            const snippet = createSingleFigureSnippet(
                 appConfig,
                 fileNames[0],
                 relativeFilePaths[0],
             );
-            return new vscode.DocumentDropEdit(singlePdfSnippet, localeMap('insertLatex'));
+            return new vscode.DocumentDropEdit(snippet, localeMap('insertLatex'));
         } else if (uris.length > 1) {
-            const multiplePdfSnippet = this.createMultiplePdfSnippet(
-                appConfig,
-                fileNames,
-                relativeFilePaths,
-            );
-            return new vscode.DocumentDropEdit(multiplePdfSnippet, localeMap('insertLatex'));
+            const snippet = createMultipleFigureSnippet(appConfig, fileNames, relativeFilePaths);
+            return new vscode.DocumentDropEdit(snippet, localeMap('insertLatex'));
         } else {
             return undefined;
         }
-    }
-
-    createSinglePdfSnippet(
-        appConfig: AppConfig,
-        fileName: string,
-        relativeFilePath: string,
-    ): vscode.SnippetString {
-        const latexSnippet = new LatexSnippet(appConfig);
-
-        latexSnippet.wrapEnvironment('figure', () => {
-            latexSnippet.appendFigurePlacement().lineBreak();
-            latexSnippet.appendFigureAlignment().lineBreak();
-            latexSnippet
-                .appendCommand(
-                    'includegraphics',
-                    () => {
-                        latexSnippet.appendGraphicsOptions();
-                    },
-                    () => {
-                        latexSnippet.appendText(latexSnippet.convertToLatexPath(relativeFilePath));
-                    },
-                )
-                .lineBreak();
-            latexSnippet
-                .appendCommand('caption', undefined, () => {
-                    latexSnippet.appendPlaceholder(escapeLatex(fileName));
-                })
-                .appendCommand('label', undefined, () => {
-                    latexSnippet.appendText('fig:').appendPlaceholder(escapeLatexLabel(fileName));
-                })
-                .lineEnd();
-        });
-
-        return latexSnippet.snippet;
-    }
-
-    createMultiplePdfSnippet(
-        appConfig: AppConfig,
-        fileNames: string[],
-        relativeFilePaths: string[],
-    ): vscode.SnippetString {
-        const latexSnippet = new LatexSnippet(appConfig);
-
-        latexSnippet.wrapEnvironment('figure', () => {
-            latexSnippet.appendFigurePlacement().lineBreak();
-            latexSnippet.appendFigureAlignment().lineBreak();
-
-            for (let i = 0; i < relativeFilePaths.length; i++) {
-                latexSnippet.wrapEnvironment('minipage', () => {
-                    latexSnippet
-                        .appendSubfigureVerticalAlignment()
-                        .appendSubfigureWidth()
-                        .lineBreak();
-                    latexSnippet.appendFigureAlignment().lineBreak();
-                    latexSnippet
-                        .appendCommand(
-                            'includegraphics',
-                            () => {
-                                latexSnippet.appendGraphicsOptions();
-                            },
-                            () => {
-                                latexSnippet.appendText(
-                                    latexSnippet.convertToLatexPath(relativeFilePaths[i]),
-                                );
-                            },
-                        )
-                        .lineBreak();
-                    latexSnippet
-                        .appendCommand('caption', undefined, () => {
-                            latexSnippet.appendPlaceholder(escapeLatex(fileNames[i]));
-                        })
-                        .appendCommand('label', undefined, () => {
-                            latexSnippet
-                                .appendText('fig:')
-                                .appendPlaceholder(escapeLatexLabel(fileNames[i]));
-                        })
-                        .lineEnd();
-                });
-                if (i < relativeFilePaths.length - 1) {
-                    latexSnippet.lineBreak();
-                    latexSnippet.appendSubfigureSpacing().lineEnd();
-                } else {
-                    latexSnippet.lineEnd();
-                }
-            }
-        });
-
-        return latexSnippet.snippet;
     }
 }
