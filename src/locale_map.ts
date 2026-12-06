@@ -5,17 +5,13 @@ import localeEn from '../package.nls.json';
 
 export type LocaleKeyType = keyof typeof localeEn;
 
-interface LocaleEntry {
-    [key: string]: string;
-}
+const localeTables: Record<string, Record<string, string>> = {
+    ja: localeJa,
+};
 
-const localeTableKey = vscode.env.language;
-const localeTable = Object.assign(
-    localeEn,
-    (<{ [key: string]: LocaleEntry }>{
-        ja: localeJa,
-    })[localeTableKey] || {},
-);
+const localeTable: Record<string, string> = {
+    ...localeEn,
+    ...localeTables[vscode.env.language],
+};
 
-const localeString = (key: string): string => localeTable[key] || key;
-export const localeMap = (key: LocaleKeyType): string => localeString(key);
+export const localeMap = (key: LocaleKeyType): string => localeTable[key] || key;
