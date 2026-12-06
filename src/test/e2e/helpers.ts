@@ -1,11 +1,11 @@
-import * as assert from 'node:assert';
-
 import { PDFDocument, rgb } from 'pdf-lib';
 import * as vscode from 'vscode';
 
 export function getTestWorkspaceFolder(): vscode.WorkspaceFolder {
     const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
-    assert.ok(workspaceFolder, 'Expected vscode-test to open a workspace folder');
+    if (!workspaceFolder) {
+        throw new Error('Expected vscode-test to open a workspace folder');
+    }
     return workspaceFolder;
 }
 
@@ -58,19 +58,4 @@ export async function readPdfPageCount(fileUri: vscode.Uri): Promise<number> {
     const bytes = await vscode.workspace.fs.readFile(fileUri);
     const pdf = await PDFDocument.load(bytes);
     return pdf.getPageCount();
-}
-
-export async function waitForFile(fileUri: vscode.Uri, timeoutMs = 5000): Promise<void> {
-    const deadline = Date.now() + timeoutMs;
-
-    while (Date.now() < deadline) {
-        try {
-            await vscode.workspace.fs.stat(fileUri);
-            return;
-        } catch {
-            await new Promise((resolve) => setTimeout(resolve, 50));
-        }
-    }
-
-    assert.fail(`Timed out waiting for file: ${fileUri.fsPath}`);
 }

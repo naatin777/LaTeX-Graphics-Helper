@@ -24,12 +24,13 @@
       "files": ["src/test/**"],
       "env": { "node": true },
       "globals": {
-        "suite": "readonly",
-        "test": "readonly",
-        "suiteSetup": "readonly",
-        "suiteTeardown": "readonly",
-        "setup": "readonly",
-        "teardown": "readonly"
+        "describe": "readonly",
+        "context": "readonly",
+        "it": "readonly",
+        "before": "readonly",
+        "after": "readonly",
+        "beforeEach": "readonly",
+        "afterEach": "readonly"
       },
       "rules": {
         "no-console": "off"

@@ -1,18 +1,24 @@
-import * as assert from 'node:assert';
-
+import { expect } from 'chai';
 import * as vscode from 'vscode';
 
-suite('拡張機能テストスイート', () => {
-    suiteTeardown(() => {
+describe('拡張機能', () => {
+    const extensionId = 'naatin777.latex-graphics-helper';
+
+    after(() => {
         vscode.window.showInformationMessage('All tests done!');
     });
 
-    test('拡張機能が存在する', () => {
-        assert.ok(vscode.extensions.getExtension('naatin777.latex-graphics-helper'));
+    it('拡張機能がインストールされている', () => {
+        const extension = vscode.extensions.getExtension(extensionId);
+
+        expect(extension).to.not.equal(undefined);
     });
 
-    test('拡張機能を有効化できる', async () => {
-        await vscode.extensions.getExtension('naatin777.latex-graphics-helper')!.activate();
-        assert.ok(true);
+    it('拡張機能を有効化できる', async () => {
+        const extension = vscode.extensions.getExtension(extensionId)!;
+
+        await extension.activate();
+
+        expect(extension.isActive).to.equal(true);
     });
 });

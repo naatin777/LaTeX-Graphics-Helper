@@ -1,67 +1,62 @@
 import * as assert from 'node:assert';
 
+import { expect } from 'chai';
 import * as vscode from 'vscode';
 
 import { execFileInWorkspace } from '../../utils/exec_file_in_workspace';
 
-suite('exec_file_in_workspace のテストスイート', () => {
+describe('execFileInWorkspace', () => {
     const workspaceFolder: vscode.WorkspaceFolder = {
         uri: vscode.Uri.file('/'),
         name: 'test-workspace',
         index: 0,
     };
 
-    test('コマンドを実行して標準出力を返す', async () => {
-        const command = 'node';
-        const args = ['-e', 'console.log("file1 file2")'];
-        const expectedStdout = 'file1 file2';
+    context('正常終了するとき', () => {
+        it('標準出力を文字列として返す', async () => {
+            const args = ['-e', 'console.log("file1 file2")'];
 
-        const stdout = await execFileInWorkspace(command, args, workspaceFolder);
+            const stdout = await execFileInWorkspace('node', args, workspaceFolder);
 
-        assert.strictEqual(stdout.trim(), expectedStdout);
-    });
+            expect(stdout.trim()).to.equal('file1 file2');
+        });
 
-    test('標準エラー出力が空でない場合はエラーを投げる', async () => {
-        const command = 'node';
-        const args = ['-e', 'console.error("command not found")'];
-        const expectedStderr = 'command not found';
+        it('allowStderr が有効なら標準エラーに警告が出ても標準出力を返す', async () => {
+            const args = ['-e', 'console.error("harmless warning"); console.log("ok")'];
 
-        await assert.rejects(execFileInWorkspace(command, args, workspaceFolder), (err: Error) => {
-            assert.ok(err.message.includes(expectedStderr));
-            return true;
+            const stdout = await execFileInWorkspace('node', args, workspaceFolder, {
+                allowStderr: true,
+            });
+
+            expect(stdout.trim()).to.equal('ok');
         });
     });
 
-    test('allowStderr を指定すると正常終了時の stderr を無視する', async () => {
-        const command = 'node';
-        const args = ['-e', 'console.error("harmless warning"); console.log("ok")'];
+    context('エラーが発生するとき', () => {
+        it('allowStderr 未指定で標準エラー出力がある場合は例外を投げる', async () => {
+            const args = ['-e', 'console.error("command not found")'];
 
-        const stdout = await execFileInWorkspace(command, args, workspaceFolder, {
-            allowStderr: true,
+            await assert.rejects(
+                execFileInWorkspace('node', args, workspaceFolder),
+                /command not found/,
+            );
         });
 
-        assert.strictEqual(stdout.trim(), 'ok');
-    });
+        it('allowStderr が有効でもプロセスが異常終了した場合は例外を投げる', async () => {
+            const args = ['-e', 'console.error("fatal"); process.exit(1)'];
 
-    test('allowStderr を指定しても異常終了時はエラーを投げる', async () => {
-        const command = 'node';
-        const args = ['-e', 'console.error("fatal"); process.exit(1)'];
+            await assert.rejects(
+                execFileInWorkspace('node', args, workspaceFolder, { allowStderr: true }),
+                Error,
+            );
+        });
 
-        await assert.rejects(
-            execFileInWorkspace(command, args, workspaceFolder, { allowStderr: true }),
-        );
-    });
+        it('存在しないコマンドを指定した場合は ENOENT を投げる', async () => {
+            const command = 'a_non_existent_command_that_will_fail';
 
-    test('execFile がエラーを返した場合はエラーを投げる', async () => {
-        const command = 'a_non_existent_command_that_will_fail';
-        const args: string[] = [];
-
-        await assert.rejects(
-            execFileInWorkspace(command, args, workspaceFolder),
-            (err: Error & { code: string }) => {
-                assert.strictEqual(err.code, 'ENOENT');
-                return true;
-            },
-        );
+            await assert.rejects(execFileInWorkspace(command, [], workspaceFolder), {
+                code: 'ENOENT',
+            });
+        });
     });
 });

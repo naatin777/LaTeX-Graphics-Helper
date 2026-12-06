@@ -1,7 +1,8 @@
-import * as assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import * as path from 'node:path';
 
+import { expect } from 'chai';
+import type { SinonStub } from 'sinon';
 import { restore, stub } from 'sinon';
 import * as vscode from 'vscode';
 
@@ -17,7 +18,6 @@ import {
     createTestDirectory,
     deleteDirectory,
     readPdfPageCount,
-    waitForFile,
 } from './helpers';
 
 const commandIds = [
@@ -34,198 +34,213 @@ const commandIds = [
     'latex-graphics-helper.convertSvgToPdf',
 ];
 
-suite('VS Codeコマンド e2e テストスイート', () => {
-    suiteSetup(async () => {
+interface ExplorerContextEntry {
+    command?: string;
+    when?: string;
+}
+
+interface DrawioDirectContext {
+    workspaceFolder: vscode.WorkspaceFolder;
+    appConfig: AppConfig;
+    createFolderStub: SinonStub;
+    execFileInWorkspaceStub: SinonStub;
+}
+
+function createDrawioDirectContext(): DrawioDirectContext {
+    return {
+        workspaceFolder: {
+            uri: vscode.Uri.file('/workspace'),
+            name: 'workspace',
+            index: 0,
+        },
+        appConfig: { execPathDrawio: 'drawio' as ExecutablePath } as AppConfig,
+        createFolderStub: stub(createFolderUtils, 'createFolder').resolves(),
+        execFileInWorkspaceStub: stub(execFileUtils, 'execFileInWorkspace').resolves(''),
+    };
+}
+
+describe('VS Code コマンド', () => {
+    before(async () => {
         await vscode.extensions.getExtension('naatin777.latex-graphics-helper')!.activate();
-        await vscode.workspace
-            .getConfiguration('latex-graphics-helper')
-            .update(
-                'outputPath.splitPdf',
-                '${fileDirname}/${fileBasenameNoExtension}-${page}.pdf',
-                vscode.ConfigurationTarget.Workspace,
-            );
-        await vscode.workspace
-            .getConfiguration('latex-graphics-helper')
-            .update(
-                'outputPath.convertPngToPdf',
-                '${fileDirname}/${fileBasenameNoExtension}.pdf',
-                vscode.ConfigurationTarget.Workspace,
-            );
+        const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
+        await configuration.update(
+            'outputPath.splitPdf',
+            '${fileDirname}/${fileBasenameNoExtension}-${page}.pdf',
+            vscode.ConfigurationTarget.Workspace,
+        );
+        await configuration.update(
+            'outputPath.convertPngToPdf',
+            '${fileDirname}/${fileBasenameNoExtension}.pdf',
+            vscode.ConfigurationTarget.Workspace,
+        );
     });
 
-    teardown(() => {
+    afterEach(() => {
         restore();
     });
 
-    test('提供されているすべてのコマンドが登録されている', async () => {
-        const registeredCommands = await vscode.commands.getCommands(true);
+    context('コマンド登録とメニュー定義', () => {
+        it('提供されているすべてのコマンドが登録されている', async () => {
+            const registeredCommands = await vscode.commands.getCommands(true);
 
-        for (const commandId of commandIds) {
-            assert.ok(
-                registeredCommands.includes(commandId),
-                `Expected command to be registered: ${commandId}`,
+            for (const commandId of commandIds) {
+                expect(
+                    registeredCommands.includes(commandId),
+                    `Expected command to be registered: ${commandId}`,
+                ).to.equal(true);
+            }
+        });
+
+        it('編集可能な PNG と SVG に対して Draw.io の2つの変換を表示し、通常変換から除外する', async () => {
+            const extension = vscode.extensions.getExtension('naatin777.latex-graphics-helper');
+            expect(extension).to.not.equal(undefined);
+
+            const packageJson = JSON.parse(
+                await readFile(path.join(extension!.extensionPath, 'package.json'), 'utf8'),
             );
-        }
+            const explorerContext: ExplorerContextEntry[] =
+                packageJson.contributes.menus['explorer/context'];
+
+            const drawioEntries = explorerContext.filter(
+                (entry) =>
+                    entry.command === 'latex-graphics-helper.convertDrawioToPdf' ||
+                    entry.command === 'latex-graphics-helper.convertDrawioToPdfDirectly',
+            );
+            expect(drawioEntries.length).to.equal(2);
+            for (const entry of drawioEntries) {
+                expect(entry.when).to.include('resourceExtname == .drawio');
+                expect(entry.when).to.include('resourceExtname == .dio');
+                expect(entry.when).to.include('resourceFilename =~');
+                expect(entry.when).to.include('(png|svg)');
+            }
+
+            const pngToPdfEntry = explorerContext.find(
+                (entry) => entry.command === 'latex-graphics-helper.convertPngToPdf',
+            );
+            const svgToPdfEntry = explorerContext.find(
+                (entry) => entry.command === 'latex-graphics-helper.convertSvgToPdf',
+            );
+            expect(pngToPdfEntry!.when).to.include('!(resourceFilename =~');
+            expect(svgToPdfEntry!.when).to.include('!(resourceFilename =~');
+        });
     });
 
-    test('編集可能なPNGとSVGファイルに対してDraw.ioの2つのPDF変換を表示する', async () => {
-        const extension = vscode.extensions.getExtension('naatin777.latex-graphics-helper');
-        assert.ok(extension);
+    context('Draw.io の直接変換', () => {
+        it('Draw.io ファイルを指定した出力先へ直接変換する', async () => {
+            const ctx = createDrawioDirectContext();
+            const outputTemplatePath =
+                '${fileDirname}/converted/${fileBasenameNoExtension}.pdf' as PdfTemplatePath;
 
-        const packageJson = JSON.parse(
-            await readFile(path.join(extension.extensionPath, 'package.json'), 'utf8'),
-        );
-        const explorerContext = packageJson.contributes.menus['explorer/context'];
-        const explorerEntries = explorerContext.filter(
-            (entry: { command?: string }) =>
-                entry.command === 'latex-graphics-helper.convertDrawioToPdf' ||
-                entry.command === 'latex-graphics-helper.convertDrawioToPdfDirectly',
-        );
+            const outputPath = await convertDrawioToPdfDirectly(
+                ctx.appConfig,
+                '/workspace/diagram.drawio' as DrawioPath,
+                outputTemplatePath,
+                ctx.workspaceFolder,
+            );
 
-        assert.strictEqual(explorerEntries.length, 2);
-        for (const explorerEntry of explorerEntries) {
-            assert.ok(explorerEntry.when.includes('resourceExtname == .drawio'));
-            assert.ok(explorerEntry.when.includes('resourceExtname == .dio'));
-            assert.ok(explorerEntry.when.includes('resourceFilename =~'));
-            assert.ok(explorerEntry.when.includes('(png|svg)'));
-        }
+            expect(outputPath).to.equal('/workspace/converted/diagram.pdf');
+            expect(ctx.createFolderStub.firstCall.args).to.deep.equal([outputPath]);
+            expect(ctx.execFileInWorkspaceStub.firstCall.args).to.deep.equal([
+                'drawio',
+                [
+                    '/workspace/diagram.drawio',
+                    '-o',
+                    '/workspace/converted/diagram.pdf',
+                    '-x',
+                    '-f',
+                    'pdf',
+                    '-t',
+                    '-a',
+                    '--crop',
+                ],
+                ctx.workspaceFolder,
+                { allowStderr: true },
+            ]);
+        });
 
-        const pngToPdfEntry = explorerContext.find(
-            (entry: { command?: string }) =>
-                entry.command === 'latex-graphics-helper.convertPngToPdf',
-        );
-        const svgToPdfEntry = explorerContext.find(
-            (entry: { command?: string }) =>
-                entry.command === 'latex-graphics-helper.convertSvgToPdf',
-        );
+        it('編集可能な Draw.io PNG を1回の呼び出しで PDF へ直接変換する', async () => {
+            const ctx = createDrawioDirectContext();
+            const outputTemplatePath =
+                '${fileDirname}/${fileBasenameNoExtension}.pdf' as PdfTemplatePath;
 
-        assert.ok(pngToPdfEntry.when.includes('!(resourceFilename =~'));
-        assert.ok(svgToPdfEntry.when.includes('!(resourceFilename =~'));
+            const outputPath = await convertDrawioToPdfDirectly(
+                ctx.appConfig,
+                '/workspace/diagram.drawio.png' as DrawioPath,
+                outputTemplatePath,
+                ctx.workspaceFolder,
+            );
+
+            expect(outputPath).to.equal('/workspace/diagram.pdf');
+            expect(ctx.createFolderStub.firstCall.args).to.deep.equal([outputPath]);
+            expect(ctx.execFileInWorkspaceStub.callCount).to.equal(1);
+            expect(ctx.execFileInWorkspaceStub.firstCall.args).to.deep.equal([
+                'drawio',
+                [
+                    '/workspace/diagram.drawio.png',
+                    '-o',
+                    '/workspace/diagram.pdf',
+                    '-x',
+                    '-f',
+                    'pdf',
+                    '-t',
+                    '-a',
+                    '--crop',
+                ],
+                ctx.workspaceFolder,
+                { allowStderr: true },
+            ]);
+        });
     });
 
-    test('Draw.ioファイルを直接1つのPDFへエクスポートする', async () => {
-        const workspaceFolder: vscode.WorkspaceFolder = {
-            uri: vscode.Uri.file('/workspace'),
-            name: 'workspace',
-            index: 0,
-        };
-        const appConfig = { execPathDrawio: 'drawio' as ExecutablePath } as AppConfig;
-        const outputTemplatePath =
-            '${fileDirname}/converted/${fileBasenameNoExtension}.pdf' as PdfTemplatePath;
-        const createFolderStub = stub(createFolderUtils, 'createFolder').resolves();
-        const execFileInWorkspaceStub = stub(execFileUtils, 'execFileInWorkspace').resolves('');
+    context('ファイル未選択時のエラー表示', () => {
+        it('選択なしで実行したすべてのコマンドが未選択エラーを表示する', async () => {
+            const showErrorMessageStub = stub(vscode.window, 'showErrorMessage').resolves(
+                undefined,
+            );
 
-        const outputPath = await convertDrawioToPdfDirectly(
-            appConfig,
-            '/workspace/diagram.drawio' as DrawioPath,
-            outputTemplatePath,
-            workspaceFolder,
-        );
+            for (const commandId of commandIds) {
+                await vscode.commands.executeCommand(commandId);
+            }
 
-        assert.strictEqual(outputPath, '/workspace/converted/diagram.pdf');
-        assert.deepStrictEqual(createFolderStub.firstCall.args, [outputPath]);
-        assert.deepStrictEqual(execFileInWorkspaceStub.firstCall.args, [
-            'drawio',
-            [
-                '/workspace/diagram.drawio',
-                '-o',
-                '/workspace/converted/diagram.pdf',
-                '-x',
-                '-f',
-                'pdf',
-                '-t',
-                '-a',
-                '--crop',
-            ],
-            workspaceFolder,
-            { allowStderr: true },
-        ]);
+            expect(showErrorMessageStub.callCount).to.equal(commandIds.length);
+            for (const call of showErrorMessageStub.getCalls()) {
+                expect(call.args[0]).to.equal(localeMap('noFilesSelected'));
+            }
+        });
     });
 
-    test('編集可能なDraw.io PNGを直接PDFへエクスポートする', async () => {
-        const workspaceFolder: vscode.WorkspaceFolder = {
-            uri: vscode.Uri.file('/workspace'),
-            name: 'workspace',
-            index: 0,
-        };
-        const appConfig = { execPathDrawio: 'drawio' as ExecutablePath } as AppConfig;
-        const outputTemplatePath =
-            '${fileDirname}/${fileBasenameNoExtension}.pdf' as PdfTemplatePath;
-        const createFolderStub = stub(createFolderUtils, 'createFolder').resolves();
-        const execFileInWorkspaceStub = stub(execFileUtils, 'execFileInWorkspace').resolves('');
+    context('ワークスペースのファイル操作コマンド', () => {
+        let directory: vscode.Uri;
 
-        const outputPath = await convertDrawioToPdfDirectly(
-            appConfig,
-            '/workspace/diagram.drawio.png' as DrawioPath,
-            outputTemplatePath,
-            workspaceFolder,
-        );
+        afterEach(async () => {
+            if (directory) {
+                await deleteDirectory(directory);
+            }
+        });
 
-        assert.strictEqual(outputPath, '/workspace/diagram.pdf');
-        assert.deepStrictEqual(createFolderStub.firstCall.args, [outputPath]);
-        assert.deepStrictEqual(execFileInWorkspaceStub.firstCall.args, [
-            'drawio',
-            [
-                '/workspace/diagram.drawio.png',
-                '-o',
-                '/workspace/diagram.pdf',
-                '-x',
-                '-f',
-                'pdf',
-                '-t',
-                '-a',
-                '--crop',
-            ],
-            workspaceFolder,
-            { allowStderr: true },
-        ]);
-        assert.strictEqual(execFileInWorkspaceStub.callCount, 1);
-    });
-
-    test('ファイルを選択せずにコマンドを実行するとエラーを表示する', async () => {
-        const showErrorMessageStub = stub(vscode.window, 'showErrorMessage').resolves(undefined);
-
-        for (const commandId of commandIds) {
-            await vscode.commands.executeCommand(commandId);
-        }
-
-        assert.strictEqual(showErrorMessageStub.callCount, commandIds.length);
-        for (const call of showErrorMessageStub.getCalls()) {
-            assert.strictEqual(call.args[0], localeMap('noFilesSelected'));
-        }
-    });
-
-    test('エクスプローラーで選択したPDFを分割する', async () => {
-        const directory = await createTestDirectory('split-pdf-command');
-
-        try {
+        it('splitPdf コマンドが2ページの PDF を1ページずつへ分割する', async () => {
+            directory = await createTestDirectory('split-pdf-command');
             const inputUri = vscode.Uri.joinPath(directory, 'source.pdf');
-            const firstOutputUri = vscode.Uri.joinPath(directory, 'source-1.pdf');
-            const secondOutputUri = vscode.Uri.joinPath(directory, 'source-2.pdf');
-
             await createPdf(inputUri, 2);
 
             await vscode.commands.executeCommand('latex-graphics-helper.splitPdf', inputUri, [
                 inputUri,
             ]);
-            await Promise.all([waitForFile(firstOutputUri), waitForFile(secondOutputUri)]);
 
-            assert.strictEqual(await readPdfPageCount(firstOutputUri), 1);
-            assert.strictEqual(await readPdfPageCount(secondOutputUri), 1);
-        } finally {
-            await deleteDirectory(directory);
-        }
-    });
+            expect(await readPdfPageCount(vscode.Uri.joinPath(directory, 'source-1.pdf'))).to.equal(
+                1,
+            );
+            expect(await readPdfPageCount(vscode.Uri.joinPath(directory, 'source-2.pdf'))).to.equal(
+                1,
+            );
+        });
 
-    test('エクスプローラーで選択したPDFを指定した出力ファイルへ結合する', async () => {
-        const directory = await createTestDirectory('merge-pdf-command');
-
-        try {
+        it('mergePdf コマンドが保存先を尋ねて2つの PDF を3ページへ結合する', async () => {
+            directory = await createTestDirectory('merge-pdf-command');
             const firstInputUri = vscode.Uri.joinPath(directory, 'one-page.pdf');
             const secondInputUri = vscode.Uri.joinPath(directory, 'two-pages.pdf');
             const outputUri = vscode.Uri.joinPath(directory, 'merged.pdf');
             const showSaveDialogStub = stub(vscode.window, 'showSaveDialog').resolves(outputUri);
-
             await createPdf(firstInputUri, 1);
             await createPdf(secondInputUri, 2);
 
@@ -234,24 +249,17 @@ suite('VS Codeコマンド e2e テストスイート', () => {
                 secondInputUri,
             ]);
 
-            await waitForFile(outputUri);
-            assert.strictEqual(showSaveDialogStub.calledOnce, true);
-            assert.deepStrictEqual(showSaveDialogStub.firstCall.args[0], {
+            expect(showSaveDialogStub.calledOnce).to.equal(true);
+            expect(showSaveDialogStub.firstCall.args[0]).to.deep.equal({
                 filters: { PDF: ['pdf'] },
             });
-            assert.strictEqual(await readPdfPageCount(outputUri), 3);
-        } finally {
-            await deleteDirectory(directory);
-        }
-    });
+            expect(await readPdfPageCount(outputUri)).to.equal(3);
+        });
 
-    test('エクスプローラーで選択したPNGをPDFへ変換する', async () => {
-        const directory = await createTestDirectory('convert-png-command');
-
-        try {
+        it('convertPngToPdf コマンドが PNG から1ページの PDF を生成する', async () => {
+            directory = await createTestDirectory('convert-png-command');
             const inputUri = vscode.Uri.joinPath(directory, 'pixel.png');
             const outputUri = vscode.Uri.joinPath(directory, 'pixel.pdf');
-
             await createPng(inputUri);
 
             await vscode.commands.executeCommand(
@@ -259,11 +267,8 @@ suite('VS Codeコマンド e2e テストスイート', () => {
                 inputUri,
                 [inputUri],
             );
-            await waitForFile(outputUri);
 
-            assert.strictEqual(await readPdfPageCount(outputUri), 1);
-        } finally {
-            await deleteDirectory(directory);
-        }
+            expect(await readPdfPageCount(outputUri)).to.equal(1);
+        });
     });
 });

@@ -1,6 +1,6 @@
-import * as assert from 'node:assert';
 import * as path from 'node:path';
 
+import { expect } from 'chai';
 import type { SinonFakeTimers } from 'sinon';
 import { useFakeTimers } from 'sinon';
 import * as vscode from 'vscode';
@@ -8,7 +8,7 @@ import * as vscode from 'vscode';
 import type { Path, TemplatePath } from '../../type';
 import { generatePathFromTemplate } from '../../utils/generate_path_from_template';
 
-suite('generate_path_from_template のテストスイート', () => {
+describe('generatePathFromTemplate', () => {
     const sourcePath = '/path/to/my/file.pdf' as Path;
     const workspaceFolder: vscode.WorkspaceFolder = {
         uri: vscode.Uri.file('/path/to'),
@@ -18,131 +18,107 @@ suite('generate_path_from_template のテストスイート', () => {
 
     let clock: SinonFakeTimers;
 
-    setup(() => {
-        clock = useFakeTimers(1755592839354);
+    beforeEach(() => {
+        clock = useFakeTimers({ now: 1755592839354, toFake: ['Date'] });
     });
 
-    teardown(() => {
+    afterEach(() => {
         clock.restore();
     });
 
-    test('${workspaceFolder} を置換する', () => {
-        const template = '${workspaceFolder}/output.pdf' as TemplatePath;
-        const expected = path.join(workspaceFolder.uri.fsPath, 'output.pdf');
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder),
-            expected,
-        );
+    context('ワークスペース内のファイルに対する置換', () => {
+        const cases: {
+            description: string;
+            template: string;
+            page?: string;
+            expected: string;
+        }[] = [
+            {
+                description: '${workspaceFolder}',
+                template: '${workspaceFolder}/output.pdf',
+                expected: path.join(workspaceFolder.uri.fsPath, 'output.pdf'),
+            },
+            {
+                description: '${workspaceFolderBasename}',
+                template: '${workspaceFolderBasename}/output.pdf',
+                expected: path.join(workspaceFolder.name, 'output.pdf'),
+            },
+            {
+                description: '${file}',
+                template: '${file}.bak',
+                expected: `${sourcePath}.bak`,
+            },
+            {
+                description: '${relativeFile}',
+                template: 'bak/${relativeFile}',
+                expected: path.join('bak', path.relative(workspaceFolder.uri.fsPath, sourcePath)),
+            },
+            {
+                description: '${relativeFileDirname}',
+                template: '${relativeFileDirname}/output.pdf',
+                expected: path.join(
+                    path.dirname(path.relative(workspaceFolder.uri.fsPath, sourcePath)),
+                    'output.pdf',
+                ),
+            },
+            {
+                description: '${fileBasename}',
+                template: 'pre_${fileBasename}',
+                expected: `pre_${path.basename(sourcePath)}`,
+            },
+            {
+                description: '${fileBasenameNoExtension}',
+                template: '${fileBasenameNoExtension}.txt',
+                expected: `${path.basename(sourcePath, path.extname(sourcePath))}.txt`,
+            },
+            {
+                description: '${fileDirname}',
+                template: '${fileDirname}/newfile.txt',
+                expected: path.join(path.dirname(sourcePath), 'newfile.txt'),
+            },
+            {
+                description: '${fileExtname}',
+                template: 'file${fileExtname}',
+                expected: `file${path.extname(sourcePath)}`,
+            },
+            {
+                description: '${page}',
+                template: 'page-${page}.pdf',
+                page: '3',
+                expected: 'page-3.pdf',
+            },
+            {
+                description: '${dateNow}',
+                template: 'backup-${dateNow}',
+                expected: 'backup-1755592839354',
+            },
+            {
+                description: '複数のプレースホルダー',
+                template: '${fileDirname}/${fileBasenameNoExtension}-${page}.png',
+                page: '1',
+                expected: path.join(
+                    path.dirname(sourcePath),
+                    `${path.basename(sourcePath, path.extname(sourcePath))}-1.png`,
+                ),
+            },
+        ];
+
+        for (const { description, template, page, expected } of cases) {
+            it(`${description} を期待するパスへ置換する`, () => {
+                const result = generatePathFromTemplate(
+                    template as TemplatePath,
+                    sourcePath,
+                    workspaceFolder,
+                    page,
+                );
+
+                expect(result).to.equal(expected);
+            });
+        }
     });
 
-    test('${workspaceFolderBasename} を置換する', () => {
-        const template = '${workspaceFolderBasename}/output.pdf' as TemplatePath;
-        const expected = path.join(workspaceFolder.name, 'output.pdf');
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder),
-            expected,
-        );
-    });
-
-    test('${file} を置換する', () => {
-        const template = '${file}.bak' as TemplatePath;
-        const expected = `${sourcePath}.bak`;
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder),
-            expected,
-        );
-    });
-
-    test('${relativeFile} を置換する', () => {
-        const template = 'bak/${relativeFile}' as TemplatePath;
-        const expected = path.join('bak', path.relative(workspaceFolder.uri.fsPath, sourcePath));
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder),
-            expected,
-        );
-    });
-
-    test('${relativeFileDirname} を置換する', () => {
-        const template = '${relativeFileDirname}/output.pdf' as TemplatePath;
-        const expected = path.join(
-            path.dirname(path.relative(workspaceFolder.uri.fsPath, sourcePath)),
-            'output.pdf',
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder),
-            expected,
-        );
-    });
-
-    test('${fileBasename} を置換する', () => {
-        const template = 'pre_${fileBasename}' as TemplatePath;
-        const expected = `pre_${path.basename(sourcePath)}`;
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder),
-            expected,
-        );
-    });
-
-    test('${fileBasenameNoExtension} を置換する', () => {
-        const template = '${fileBasenameNoExtension}.txt' as TemplatePath;
-        const expected = `${path.basename(sourcePath, path.extname(sourcePath))}.txt`;
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder),
-            expected,
-        );
-    });
-
-    test('${fileDirname} を置換する', () => {
-        const template = '${fileDirname}/newfile.txt' as TemplatePath;
-        const expected = path.join(path.dirname(sourcePath), 'newfile.txt');
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder),
-            expected,
-        );
-    });
-
-    test('${fileExtname} を置換する', () => {
-        const template = 'file${fileExtname}' as TemplatePath;
-        const expected = `file${path.extname(sourcePath)}`;
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder),
-            expected,
-        );
-    });
-
-    test('${page} を置換する', () => {
-        const template = 'page-${page}.pdf' as TemplatePath;
-        const page = '3';
-        const expected = `page-${page}.pdf`;
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder, page),
-            expected,
-        );
-    });
-
-    test('${dateNow} を置換する', () => {
-        const template = 'backup-${dateNow}' as TemplatePath;
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder),
-            'backup-1755592839354',
-        );
-    });
-
-    test('複数のプレースホルダーをまとめて置換する', () => {
-        const template = '${fileDirname}/${fileBasenameNoExtension}-${page}.png' as TemplatePath;
-        const page = '1';
-        const expected = path.join(
-            path.dirname(sourcePath),
-            `${path.basename(sourcePath, path.extname(sourcePath))}-${page}.png`,
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(template, sourcePath, workspaceFolder, page),
-            expected,
-        );
-    });
-
-    test('すべてのプレースホルダーをまとめて置換する', () => {
-        const inputPath = '/path/to/my/file.pdf';
+    context('別ワークスペースに対する置換', () => {
+        const inputPath = '/path/to/my/file.pdf' as Path;
         const anotherWorkspaceFolder: vscode.WorkspaceFolder = {
             uri: vscode.Uri.file('/workspace'),
             name: 'my-workspace',
@@ -150,119 +126,48 @@ suite('generate_path_from_template のテストスイート', () => {
         };
         const page = 'tab';
 
-        assert.strictEqual(
-            generatePathFromTemplate(
-                '${workspaceFolder}/output.pdf' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-            ),
-            path.join('/workspace', 'output.pdf'),
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                '${workspaceFolderBasename}/output.pdf' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-            ),
-            path.join('my-workspace', 'output.pdf'),
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                '${file}.pdf' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-                page,
-            ),
-            '/path/to/my/file.pdf.pdf',
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                '${relativeFile}.pdf' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-                page,
-            ),
-            '../path/to/my/file.pdf.pdf',
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                '${relativeFileDirname}/output.pdf' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-            ),
-            path.join('../path/to/my', 'output.pdf'),
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                'abc/${fileBasename}' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-                page,
-            ),
-            'abc/file.pdf',
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                '${fileBasenameNoExtension}.png' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-                page,
-            ),
-            'file.png',
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                '${fileDirname}/output.pdf' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-                page,
-            ),
-            path.join('/path/to/my', 'output.pdf'),
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                'output${fileExtname}' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-                page,
-            ),
-            'output.pdf',
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                'output-${page}.pdf' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-                page,
-            ),
-            'output-tab.pdf',
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                'output-${dateNow}.pdf' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-                page,
-            ),
-            `output-${1755592839354}.pdf`,
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                '${fileDirname}/${fileBasenameNoExtension}-crop.pdf' as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-                page,
-            ),
-            path.join('/path/to/my', 'file-crop.pdf'),
-        );
-        assert.strictEqual(
-            generatePathFromTemplate(
-                inputPath as TemplatePath,
-                inputPath as Path,
-                anotherWorkspaceFolder,
-                page,
-            ),
-            inputPath,
-        );
+        const cases: { template: string; expected: string }[] = [
+            {
+                template: '${workspaceFolder}/output.pdf',
+                expected: path.join('/workspace', 'output.pdf'),
+            },
+            {
+                template: '${workspaceFolderBasename}/output.pdf',
+                expected: path.join('my-workspace', 'output.pdf'),
+            },
+            { template: '${file}.pdf', expected: '/path/to/my/file.pdf.pdf' },
+            { template: '${relativeFile}.pdf', expected: '../path/to/my/file.pdf.pdf' },
+            {
+                template: '${relativeFileDirname}/output.pdf',
+                expected: path.join('../path/to/my', 'output.pdf'),
+            },
+            { template: 'abc/${fileBasename}', expected: 'abc/file.pdf' },
+            { template: '${fileBasenameNoExtension}.png', expected: 'file.png' },
+            {
+                template: '${fileDirname}/output.pdf',
+                expected: path.join('/path/to/my', 'output.pdf'),
+            },
+            { template: 'output${fileExtname}', expected: 'output.pdf' },
+            { template: 'output-${page}.pdf', expected: 'output-tab.pdf' },
+            { template: 'output-${dateNow}.pdf', expected: `output-${1755592839354}.pdf` },
+            {
+                template: '${fileDirname}/${fileBasenameNoExtension}-crop.pdf',
+                expected: path.join('/path/to/my', 'file-crop.pdf'),
+            },
+            { template: inputPath, expected: inputPath },
+        ];
+
+        for (const { template, expected } of cases) {
+            it(`テンプレート ${template} を期待するパスへ置換する`, () => {
+                const result = generatePathFromTemplate(
+                    template as TemplatePath,
+                    inputPath,
+                    anotherWorkspaceFolder,
+                    page,
+                );
+
+                expect(result).to.equal(expected);
+            });
+        }
     });
 });
