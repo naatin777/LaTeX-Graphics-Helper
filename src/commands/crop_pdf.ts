@@ -1,43 +1,22 @@
-import * as vscode from 'vscode';
+import type * as vscode from 'vscode';
 
 import type { AppConfig } from '../configuration';
 import { getAppConfig } from '../configuration';
 import { cropPdf } from '../core/crop_pdf';
 import { localeMap } from '../locale_map';
-import { processUrisWithProgress } from '../utils/process_urls_with_progress';
+import { runUriCommand } from './run_uri_command';
 
 export function runCropPdfCommand(
     uri?: vscode.Uri,
     uris?: vscode.Uri[],
     appConfig: AppConfig = getAppConfig(),
 ) {
-    if (!uri || !uris || uris.length === 0) {
-        vscode.window.showErrorMessage(localeMap('noFilesSelected'));
-        return;
-    }
-
-    return vscode.window.withProgress(
-        {
-            location: vscode.ProgressLocation.Notification,
-            title: localeMap('cropPdfProcess'),
-            cancellable: false,
-        },
-        async (progress) => {
-            const error = await processUrisWithProgress(
-                progress,
-                uris,
-                async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
-                    await cropPdf(
-                        appConfig,
-                        fileUri.fsPath,
-                        appConfig.outputPathCropPdf,
-                        workspaceFolder,
-                    );
-                },
-            );
-            error.forEach((value) => {
-                vscode.window.showErrorMessage(`${value.reason.message}`);
-            });
+    return runUriCommand(
+        uri,
+        uris,
+        localeMap('cropPdfProcess'),
+        async (fileUri, workspaceFolder) => {
+            await cropPdf(appConfig, fileUri.fsPath, appConfig.outputPathCropPdf, workspaceFolder);
         },
     );
 }
