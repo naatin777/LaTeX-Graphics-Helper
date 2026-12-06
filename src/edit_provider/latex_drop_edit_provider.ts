@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
 import type { AppConfig } from '../configuration';
 import { getAppConfig } from '../configuration';
 import { localeMap } from '../locale_map';
-import { escapeLatex } from '../utils/escape';
+import { escapeLatex, escapeLatexLabel } from '../utils/escape';
 import { LatexSnippet } from '../utils/latex_snippet';
 
 export class LatexDropEditProvider implements vscode.DocumentDropEditProvider {
@@ -67,7 +67,7 @@ export class LatexDropEditProvider implements vscode.DocumentDropEditProvider {
 
         latexSnippet.wrapEnvironment('figure', () => {
             latexSnippet.appendFigurePlacement().lineBreak();
-            latexSnippet.appendCommand('centering', undefined, undefined).lineBreak();
+            latexSnippet.appendFigureAlignment().lineBreak();
             latexSnippet
                 .appendCommand(
                     'includegraphics',
@@ -84,7 +84,7 @@ export class LatexDropEditProvider implements vscode.DocumentDropEditProvider {
                     latexSnippet.appendPlaceholder(escapeLatex(fileName));
                 })
                 .appendCommand('label', undefined, () => {
-                    latexSnippet.appendText('fig:').appendPlaceholder(escapeLatex(fileName));
+                    latexSnippet.appendText('fig:').appendPlaceholder(escapeLatexLabel(fileName));
                 })
                 .lineEnd();
         });
@@ -130,7 +130,7 @@ export class LatexDropEditProvider implements vscode.DocumentDropEditProvider {
                         .appendCommand('label', undefined, () => {
                             latexSnippet
                                 .appendText('fig:')
-                                .appendPlaceholder(escapeLatex(fileNames[i]));
+                                .appendPlaceholder(escapeLatexLabel(fileNames[i]));
                         })
                         .lineEnd();
                 });

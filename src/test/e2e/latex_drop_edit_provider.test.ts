@@ -93,6 +93,56 @@ describe('LaTeX ドロップ編集プロバイダー', () => {
             );
             expect(snippet).to.include('\\\\hfill');
         });
+
+        it('単一ドロップ時に figure.alignmentOptions の設定とラベル用エスケープを反映する', async () => {
+            directory = await createTestDirectory('drop-custom-alignment-and-label');
+            const documentUri = vscode.Uri.joinPath(directory, 'main.tex');
+            const pdfUri = vscode.Uri.joinPath(directory, 'figures', 'fig_1#a.pdf');
+            await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(directory, 'figures'));
+            await vscode.workspace.fs.writeFile(documentUri, Buffer.from('', 'utf8'));
+            await createPdf(pdfUri, 1);
+
+            const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
+            await configuration.update(
+                'figure.alignmentOptions',
+                ['\\raggedright'],
+                vscode.ConfigurationTarget.Workspace,
+            );
+            try {
+                const document = await vscode.workspace.openTextDocument(documentUri);
+                const edit = await provideDropEdit(document, [pdfUri]);
+                const snippet = getSnippetValue(edit);
+
+                expect(snippet).to.include('\\\\raggedright');
+                expect(snippet).to.not.include('\\\\centering');
+                expect(snippet).to.include('\\\\caption{${1:fig\\\\_1\\\\#a}\\}');
+                expect(snippet).to.include('\\\\label{fig:${2:fig_1a}\\}');
+            } finally {
+                await configuration.update(
+                    'figure.alignmentOptions',
+                    ['\\centering'],
+                    vscode.ConfigurationTarget.Workspace,
+                );
+            }
+        });
+
+        it('複数ドロップ時のラベルにも escapeLatexLabel を適用する', async () => {
+            directory = await createTestDirectory('drop-multiple-label-escape');
+            const documentUri = vscode.Uri.joinPath(directory, 'main.tex');
+            const firstPdfUri = vscode.Uri.joinPath(directory, 'figures', 'a_1#x.pdf');
+            const secondPdfUri = vscode.Uri.joinPath(directory, 'figures', 'b_2%y.pdf');
+            await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(directory, 'figures'));
+            await vscode.workspace.fs.writeFile(documentUri, Buffer.from('', 'utf8'));
+            await createPdf(firstPdfUri, 1);
+            await createPdf(secondPdfUri, 1);
+
+            const document = await vscode.workspace.openTextDocument(documentUri);
+            const edit = await provideDropEdit(document, [firstPdfUri, secondPdfUri]);
+            const snippet = getSnippetValue(edit);
+
+            expect(snippet).to.include('\\\\label{fig:${2:a_1x}\\}');
+            expect(snippet).to.include('\\\\label{fig:${4:b_2y}\\}');
+        });
     });
 
     context('URI リストを含まないデータをドロップしたとき', () => {
