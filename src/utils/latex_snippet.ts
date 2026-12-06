@@ -27,64 +27,37 @@ export class LatexSnippet {
         return this;
     }
 
-    appendFigurePlacement() {
-        const figurePlacementOptions = this.appConfig.figurePlacementOptions;
-        if (figurePlacementOptions.length > 1) {
-            this.snippet.appendChoice(figurePlacementOptions, this.number++);
+    private appendOptions(options: string[]) {
+        if (options.length > 1) {
+            this.snippet.appendChoice(options, this.number++);
         } else {
-            this.snippet.appendText(figurePlacementOptions[0] ?? '');
+            this.snippet.appendText(options[0] ?? '');
         }
         return this;
+    }
+
+    appendFigurePlacement() {
+        return this.appendOptions(this.appConfig.figurePlacementOptions);
     }
 
     appendFigureAlignment() {
-        const figureAlignmentOptions = this.appConfig.figureAlignmentOptions;
-        if (figureAlignmentOptions.length > 1) {
-            this.snippet.appendChoice(figureAlignmentOptions, this.number++);
-        } else {
-            this.snippet.appendText(figureAlignmentOptions[0] ?? '');
-        }
-        return this;
+        return this.appendOptions(this.appConfig.figureAlignmentOptions);
     }
 
     appendGraphicsOptions() {
-        const graphicsOptions = this.appConfig.figureGraphicsOptions;
-        if (graphicsOptions.length > 1) {
-            this.snippet.appendChoice(graphicsOptions, this.number++);
-        } else {
-            this.snippet.appendText(graphicsOptions[0] ?? '');
-        }
-        return this;
+        return this.appendOptions(this.appConfig.figureGraphicsOptions);
     }
 
     appendSubfigureVerticalAlignment() {
-        const subfigureVerticalAlignmentOptions = this.appConfig.subfigureVerticalAlignmentOptions;
-        if (subfigureVerticalAlignmentOptions.length > 1) {
-            this.snippet.appendChoice(subfigureVerticalAlignmentOptions, this.number++);
-        } else {
-            this.snippet.appendText(subfigureVerticalAlignmentOptions[0] ?? '');
-        }
-        return this;
+        return this.appendOptions(this.appConfig.subfigureVerticalAlignmentOptions);
     }
 
     appendSubfigureWidth() {
-        const subfigureWidthOptions = this.appConfig.subfigureWidthOptions;
-        if (subfigureWidthOptions.length > 1) {
-            this.snippet.appendChoice(subfigureWidthOptions, this.number++);
-        } else {
-            this.snippet.appendText(subfigureWidthOptions[0] ?? '');
-        }
-        return this;
+        return this.appendOptions(this.appConfig.subfigureWidthOptions);
     }
 
     appendSubfigureSpacing() {
-        const subfigureSpacingOptions = this.appConfig.subfigureSpacingOptions;
-        if (subfigureSpacingOptions.length > 1) {
-            this.snippet.appendChoice(subfigureSpacingOptions, this.number++);
-        } else {
-            this.snippet.appendText(subfigureSpacingOptions[0] ?? '');
-        }
-        return this;
+        return this.appendOptions(this.appConfig.subfigureSpacingOptions);
     }
 
     appendCommand(name: string, option: (() => void) | undefined, arg: (() => void) | undefined) {
