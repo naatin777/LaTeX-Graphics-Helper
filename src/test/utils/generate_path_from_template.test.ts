@@ -169,4 +169,32 @@ describe('generatePathFromTemplate', () => {
             });
         }
     });
+
+    context('特殊パターンやプレースホルダー文字を含む値が渡されたとき', () => {
+        it('パスやページ名に含まれる $& や $$ を置換パターンとして解釈しない', () => {
+            const specialSource = '/path/to/my/fig_$$_$&.pdf';
+
+            const result = generatePathFromTemplate(
+                '${fileDirname}/${fileBasenameNoExtension}-${page}.pdf',
+                specialSource,
+                workspaceFolder,
+                'tab_$&_$$',
+            );
+
+            expect(result).to.equal(path.join('/path/to/my', 'fig_$$_$&-tab_$&_$$.pdf'));
+        });
+
+        it('パス自体に含まれる ${page} などを連鎖置換しない', () => {
+            const sourceWithPlaceholder = '/path/to/my/${page}.pdf';
+
+            const result = generatePathFromTemplate(
+                '${fileDirname}/${fileBasenameNoExtension}-${page}.pdf',
+                sourceWithPlaceholder,
+                workspaceFolder,
+                'actual-page',
+            );
+
+            expect(result).to.equal(path.join('/path/to/my', '${page}-actual-page.pdf'));
+        });
+    });
 });
