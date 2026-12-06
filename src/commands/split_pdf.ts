@@ -17,7 +17,7 @@ export function runSplitPdfCommand(
         return;
     }
 
-    vscode.window.withProgress(
+    return vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
             title: localeMap('splitPdfProcess'),

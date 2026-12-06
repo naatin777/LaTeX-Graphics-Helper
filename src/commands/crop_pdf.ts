@@ -17,7 +17,7 @@ export function runCropPdfCommand(
         return;
     }
 
-    vscode.window.withProgress(
+    return vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
             title: localeMap('cropPdfProcess'),
