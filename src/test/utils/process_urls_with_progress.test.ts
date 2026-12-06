@@ -93,5 +93,21 @@ describe('processUrisWithProgress', () => {
             expect(taskStub.notCalled).to.equal(true);
             expect(progressReportStub.callCount).to.equal(1);
         });
+
+        it('Error 以外の値が投げられても Error として捕捉して返す', async () => {
+            const uris = [vscode.Uri.file('/test/workspace/file1.txt')];
+            getWorkspaceFolderStub.returns(workspaceFolder);
+            taskStub.callsFake(async () => {
+                // oxlint-disable-next-line no-throw-literal
+                throw 'unexpected failure';
+            });
+
+            const errors = await processUrisWithProgress(progress, uris, taskStub);
+
+            expect(errors).to.have.lengthOf(1);
+            expect(errors[0].uri).to.equal(uris[0]);
+            expect(errors[0].reason).to.be.an.instanceOf(Error);
+            expect(errors[0].reason.message).to.equal('unexpected failure');
+        });
     });
 });
