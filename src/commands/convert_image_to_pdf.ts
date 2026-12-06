@@ -1,44 +1,28 @@
-import * as vscode from 'vscode';
+import type * as vscode from 'vscode';
 
 import type { AppConfig } from '../configuration';
 import { getAppConfig } from '../configuration';
 import { convertBitmapToPdf } from '../core/convert_bitmap_to_pdf';
 import { convertSvgToPdf } from '../core/convert_svg_to_pdf';
 import { localeMap } from '../locale_map';
-import { processUrisWithProgress } from '../utils/process_urls_with_progress';
+import { runUriCommand } from './run_uri_command';
 
 export function runConvertPngToPdfCommand(
     uri?: vscode.Uri,
     uris?: vscode.Uri[],
     appConfig: AppConfig = getAppConfig(),
 ) {
-    if (!uri || !uris || uris.length === 0) {
-        vscode.window.showErrorMessage(localeMap('noFilesSelected'));
-        return;
-    }
-
-    return vscode.window.withProgress(
-        {
-            location: vscode.ProgressLocation.Notification,
-            title: localeMap('convertPngToPdfProcess'),
-            cancellable: false,
-        },
-        async (progress) => {
-            const error = await processUrisWithProgress(
-                progress,
-                uris,
-                async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
-                    await convertBitmapToPdf(
-                        fileUri.fsPath,
-                        appConfig.outputPathConvertPngToPdf,
-                        workspaceFolder,
-                        'png',
-                    );
-                },
+    return runUriCommand(
+        uri,
+        uris,
+        localeMap('convertPngToPdfProcess'),
+        async (fileUri, workspaceFolder) => {
+            await convertBitmapToPdf(
+                fileUri.fsPath,
+                appConfig.outputPathConvertPngToPdf,
+                workspaceFolder,
+                'png',
             );
-            error.forEach((value) => {
-                vscode.window.showErrorMessage(`${value.reason.message}`);
-            });
         },
     );
 }
@@ -48,33 +32,17 @@ export function runConvertJpegToPdfCommand(
     uris?: vscode.Uri[],
     appConfig: AppConfig = getAppConfig(),
 ) {
-    if (!uri || !uris || uris.length === 0) {
-        vscode.window.showErrorMessage(localeMap('noFilesSelected'));
-        return;
-    }
-
-    return vscode.window.withProgress(
-        {
-            location: vscode.ProgressLocation.Notification,
-            title: localeMap('convertJpegToPdfProcess'),
-            cancellable: false,
-        },
-        async (progress) => {
-            const error = await processUrisWithProgress(
-                progress,
-                uris,
-                async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
-                    await convertBitmapToPdf(
-                        fileUri.fsPath,
-                        appConfig.outputPathConvertJpegToPdf,
-                        workspaceFolder,
-                        'jpeg',
-                    );
-                },
+    return runUriCommand(
+        uri,
+        uris,
+        localeMap('convertJpegToPdfProcess'),
+        async (fileUri, workspaceFolder) => {
+            await convertBitmapToPdf(
+                fileUri.fsPath,
+                appConfig.outputPathConvertJpegToPdf,
+                workspaceFolder,
+                'jpeg',
             );
-            error.forEach((value) => {
-                vscode.window.showErrorMessage(`${value.reason.message}`);
-            });
         },
     );
 }
@@ -84,33 +52,17 @@ export function runConvertSvgToPdfCommand(
     uris?: vscode.Uri[],
     appConfig: AppConfig = getAppConfig(),
 ) {
-    if (!uri || !uris || uris.length === 0) {
-        vscode.window.showErrorMessage(localeMap('noFilesSelected'));
-        return;
-    }
-
-    return vscode.window.withProgress(
-        {
-            location: vscode.ProgressLocation.Notification,
-            title: localeMap('convertSvgToPdfProcess'),
-            cancellable: false,
-        },
-        async (progress) => {
-            const error = await processUrisWithProgress(
-                progress,
-                uris,
-                async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
-                    await convertSvgToPdf(
-                        appConfig,
-                        fileUri.fsPath,
-                        appConfig.outputPathConvertSvgToPdf,
-                        workspaceFolder,
-                    );
-                },
+    return runUriCommand(
+        uri,
+        uris,
+        localeMap('convertSvgToPdfProcess'),
+        async (fileUri, workspaceFolder) => {
+            await convertSvgToPdf(
+                appConfig,
+                fileUri.fsPath,
+                appConfig.outputPathConvertSvgToPdf,
+                workspaceFolder,
             );
-            error.forEach((value) => {
-                vscode.window.showErrorMessage(`${value.reason.message}`);
-            });
         },
     );
 }

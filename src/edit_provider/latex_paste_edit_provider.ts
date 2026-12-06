@@ -8,9 +8,8 @@ import { CLIPBOARD_IMAGE_TYPES } from '../constants';
 import { convertBitmapToPdf } from '../core/convert_bitmap_to_pdf';
 import { localeMap } from '../locale_map';
 import type { FileData } from '../type';
-import { escapeLatex, escapeLatexLabel } from '../utils/escape';
 import { generatePathFromTemplate } from '../utils/generate_path_from_template';
-import { LatexSnippet } from '../utils/latex_snippet';
+import { createSingleFigureSnippet } from './figure_snippet';
 
 export class LatexPasteEditProvider implements vscode.DocumentPasteEditProvider {
     async provideDocumentPasteEdits(
@@ -67,7 +66,7 @@ export class LatexPasteEditProvider implements vscode.DocumentPasteEditProvider 
                     const pdfPath = await this.handlePdfPaste(outputPath, data, workspaceFolder);
                     const relativeFilePath = path.relative(fileDirname, pdfPath);
                     const basename = path.basename(relativeFilePath, '.pdf');
-                    const snippet = this.createSingleFileSnippet(
+                    const snippet = createSingleFigureSnippet(
                         appConfig,
                         basename,
                         relativeFilePath,
@@ -84,7 +83,7 @@ export class LatexPasteEditProvider implements vscode.DocumentPasteEditProvider 
                     const outputPathWithExt = await this.handleImagePaste(outputPath, data);
                     const relativeFilePath = path.relative(fileDirname, outputPathWithExt);
                     const basename = path.basename(relativeFilePath, `.${data.type.ext}`);
-                    const snippet = this.createSingleFileSnippet(
+                    const snippet = createSingleFigureSnippet(
                         appConfig,
                         basename,
                         relativeFilePath,
@@ -152,49 +151,5 @@ export class LatexPasteEditProvider implements vscode.DocumentPasteEditProvider 
         } else {
             throw new Error(localeMap('unsupportedFileType'));
         }
-    }
-
-    createSingleFileSnippet(
-        appConfig: AppConfig,
-        fileName: string,
-        relativeFilePath: string,
-    ): vscode.SnippetString {
-        const latexSnippet = new LatexSnippet(appConfig);
-
-        latexSnippet.wrapEnvironment('figure', () => {
-            latexSnippet.appendFigurePlacement().lineBreak();
-            latexSnippet.appendFigureAlignment().lineBreak();
-            latexSnippet
-                .appendCommand(
-                    'includegraphics',
-                    () => {
-                        latexSnippet.appendGraphicsOptions();
-                    },
-                    () => {
-                        latexSnippet.appendText(latexSnippet.convertToLatexPath(relativeFilePath));
-                    },
-                )
-                .lineBreak();
-            latexSnippet
-                .appendCommand(
-                    'caption',
-                    () => {},
-                    () => {
-                        latexSnippet.appendPlaceholder(escapeLatex(fileName));
-                    },
-                )
-                .appendCommand(
-                    'label',
-                    () => {},
-                    () => {
-                        latexSnippet
-                            .appendText('fig:')
-                            .appendPlaceholder(escapeLatexLabel(fileName));
-                    },
-                )
-                .lineEnd();
-        });
-
-        return latexSnippet.snippet;
     }
 }
