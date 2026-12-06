@@ -4,7 +4,6 @@ import type { AppConfig } from '../configuration';
 import { getAppConfig } from '../configuration';
 import { cropPdf } from '../core/crop_pdf';
 import { localeMap } from '../locale_map';
-import type { PdfPath } from '../type';
 import { processUrisWithProgress } from '../utils/process_urls_with_progress';
 
 export function runCropPdfCommand(
@@ -30,7 +29,7 @@ export function runCropPdfCommand(
                 async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
                     await cropPdf(
                         appConfig,
-                        fileUri.fsPath as PdfPath,
+                        fileUri.fsPath,
                         appConfig.outputPathCropPdf,
                         workspaceFolder,
                     );

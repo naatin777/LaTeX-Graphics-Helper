@@ -9,7 +9,6 @@ import * as vscode from 'vscode';
 import type { AppConfig } from '../../configuration';
 import { convertDrawioToPdfDirectly } from '../../core/convert_drawio_to_pdf';
 import { localeMap } from '../../locale_map';
-import type { DrawioPath, ExecutablePath, PdfTemplatePath } from '../../type';
 import * as createFolderUtils from '../../utils/create_folder';
 import * as execFileUtils from '../../utils/exec_file_in_workspace';
 import {
@@ -53,7 +52,7 @@ function createDrawioDirectContext(): DrawioDirectContext {
             name: 'workspace',
             index: 0,
         },
-        appConfig: { execPathDrawio: 'drawio' as ExecutablePath } as AppConfig,
+        appConfig: { execPathDrawio: 'drawio' } as AppConfig,
         createFolderStub: stub(createFolderUtils, 'createFolder').resolves(),
         execFileInWorkspaceStub: stub(execFileUtils, 'execFileInWorkspace').resolves(''),
     };
@@ -128,12 +127,11 @@ describe('VS Code コマンド', () => {
     context('Draw.io の直接変換', () => {
         it('Draw.io ファイルを指定した出力先へ直接変換する', async () => {
             const ctx = createDrawioDirectContext();
-            const outputTemplatePath =
-                '${fileDirname}/converted/${fileBasenameNoExtension}.pdf' as PdfTemplatePath;
+            const outputTemplatePath = '${fileDirname}/converted/${fileBasenameNoExtension}.pdf';
 
             const outputPath = await convertDrawioToPdfDirectly(
                 ctx.appConfig,
-                '/workspace/diagram.drawio' as DrawioPath,
+                '/workspace/diagram.drawio',
                 outputTemplatePath,
                 ctx.workspaceFolder,
             );
@@ -160,12 +158,11 @@ describe('VS Code コマンド', () => {
 
         it('編集可能な Draw.io PNG を1回の呼び出しで PDF へ直接変換する', async () => {
             const ctx = createDrawioDirectContext();
-            const outputTemplatePath =
-                '${fileDirname}/${fileBasenameNoExtension}.pdf' as PdfTemplatePath;
+            const outputTemplatePath = '${fileDirname}/${fileBasenameNoExtension}.pdf';
 
             const outputPath = await convertDrawioToPdfDirectly(
                 ctx.appConfig,
-                '/workspace/diagram.drawio.png' as DrawioPath,
+                '/workspace/diagram.drawio.png',
                 outputTemplatePath,
                 ctx.workspaceFolder,
             );

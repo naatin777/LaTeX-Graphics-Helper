@@ -4,7 +4,6 @@ import type { AppConfig } from '../configuration';
 import { getAppConfig } from '../configuration';
 import { convertPdfToJpeg, convertPdfToPng, convertPdfToSvg } from '../core/convert_pdf_to_image';
 import { localeMap } from '../locale_map';
-import type { PdfPath } from '../type';
 import { processUrisWithProgress } from '../utils/process_urls_with_progress';
 
 export function runConvertPdfToPngCommand(
@@ -30,7 +29,7 @@ export function runConvertPdfToPngCommand(
                 async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
                     await convertPdfToPng(
                         appConfig,
-                        fileUri.fsPath as PdfPath,
+                        fileUri.fsPath,
                         appConfig.outputPathConvertPdfToPng,
                         workspaceFolder,
                     );
@@ -66,7 +65,7 @@ export function runConvertPdfToJpegCommand(
                 async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
                     await convertPdfToJpeg(
                         appConfig,
-                        fileUri.fsPath as PdfPath,
+                        fileUri.fsPath,
                         appConfig.outputPathConvertPdfToJpeg,
                         workspaceFolder,
                     );
@@ -102,7 +101,7 @@ export function runConvertPdfToSvgCommand(
                 async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
                     await convertPdfToSvg(
                         appConfig,
-                        fileUri.fsPath as PdfPath,
+                        fileUri.fsPath,
                         appConfig.outputPathConvertPdfToSvg,
                         workspaceFolder,
                     );

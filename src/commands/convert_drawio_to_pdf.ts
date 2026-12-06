@@ -4,7 +4,6 @@ import type { AppConfig } from '../configuration';
 import { getAppConfig } from '../configuration';
 import { convertDrawioToPdf, convertDrawioToPdfDirectly } from '../core/convert_drawio_to_pdf';
 import { localeMap } from '../locale_map';
-import type { DrawioPath } from '../type';
 import { processUrisWithProgress } from '../utils/process_urls_with_progress';
 
 export function runConvertDrawioToPdfCommand(
@@ -30,7 +29,7 @@ export function runConvertDrawioToPdfCommand(
                 async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
                     await convertDrawioToPdf(
                         appConfig,
-                        fileUri.fsPath as DrawioPath,
+                        fileUri.fsPath,
                         appConfig.outputPathConvertDrawioToPdf,
                         workspaceFolder,
                     );
@@ -66,7 +65,7 @@ export function runConvertDrawioToPdfDirectlyCommand(
                 async (fileUri: vscode.Uri, workspaceFolder: vscode.WorkspaceFolder) => {
                     await convertDrawioToPdfDirectly(
                         appConfig,
-                        fileUri.fsPath as DrawioPath,
+                        fileUri.fsPath,
                         appConfig.outputPathConvertDrawioToPdfDirectly,
                         workspaceFolder,
                     );

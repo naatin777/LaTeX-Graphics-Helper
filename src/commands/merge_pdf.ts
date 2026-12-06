@@ -2,7 +2,6 @@ import * as vscode from 'vscode';
 
 import { mergePdf } from '../core/merge_pdf';
 import { localeMap } from '../locale_map';
-import type { PdfPath } from '../type';
 
 export async function runMergePdfCommand(uri?: vscode.Uri, uris?: vscode.Uri[]) {
     if (!uri || !uris || uris.length === 0) {
@@ -21,9 +20,9 @@ export async function runMergePdfCommand(uri?: vscode.Uri, uris?: vscode.Uri[]) 
                 const outputPath = await vscode.window.showSaveDialog({
                     filters: { PDF: ['pdf'] },
                 });
-                const inputPaths = uris.map((fileUri) => fileUri.fsPath) as PdfPath[];
+                const inputPaths = uris.map((fileUri) => fileUri.fsPath);
                 if (outputPath) {
-                    await mergePdf(inputPaths, outputPath.fsPath as PdfPath);
+                    await mergePdf(inputPaths, outputPath.fsPath);
                 }
             },
         );

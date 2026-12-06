@@ -7,7 +7,7 @@ import { getAppConfig } from '../configuration';
 import { CLIPBOARD_IMAGE_TYPES } from '../constants';
 import { convertBitmapToPdf } from '../core/convert_bitmap_to_pdf';
 import { localeMap } from '../locale_map';
-import type { BitmapPath, FileData, Path, PdfPath, PdfTemplatePath } from '../type';
+import type { FileData } from '../type';
 import { escapeLatex, escapeLatexLabel } from '../utils/escape';
 import { generatePathFromTemplate } from '../utils/generate_path_from_template';
 import { LatexSnippet } from '../utils/latex_snippet';
@@ -57,7 +57,7 @@ export class LatexPasteEditProvider implements vscode.DocumentPasteEditProvider 
 
         const outputPath = generatePathFromTemplate(
             outputTemplatePath,
-            uri.fsPath as PdfPath,
+            uri.fsPath,
             workspaceFolder,
         );
 
@@ -124,14 +124,14 @@ export class LatexPasteEditProvider implements vscode.DocumentPasteEditProvider 
         return undefined;
     }
 
-    private async handleImagePaste(outputPath: Path, data: FileData): Promise<string> {
+    private async handleImagePaste(outputPath: string, data: FileData): Promise<string> {
         const outputPathWithExt = `${outputPath}.${data.type.ext}`;
         await vscode.workspace.fs.writeFile(vscode.Uri.file(outputPathWithExt), data.buffer);
         return outputPathWithExt;
     }
 
     private async handlePdfPaste(
-        outputPath: Path,
+        outputPath: string,
         data: FileData,
         workspaceFolder: vscode.WorkspaceFolder,
     ): Promise<string> {
@@ -139,8 +139,8 @@ export class LatexPasteEditProvider implements vscode.DocumentPasteEditProvider 
             const outputPathWithExt = `${outputPath}.${data.type.ext}`;
             await vscode.workspace.fs.writeFile(vscode.Uri.file(outputPathWithExt), data.buffer);
             const pdfPath = await convertBitmapToPdf(
-                outputPathWithExt as BitmapPath,
-                `${outputPath}.pdf` as PdfTemplatePath,
+                outputPathWithExt,
+                `${outputPath}.pdf`,
                 workspaceFolder,
                 data.type.ext,
             );
