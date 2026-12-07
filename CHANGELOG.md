@@ -1,5 +1,12 @@
 # Change Log
 
+## 0.6.9
+
+- Fix figure alignment and label escaping when dropping files into LaTeX documents.
+- Create missing output folders automatically when saving PDFs.
+- Fix `$` pattern handling in path template expansion.
+- Minor internal fixes and dependency updates.
+
 ## 0.6.8
 
 - Publish to Open VSX using OIDC trusted publishing instead of a personal access token.
