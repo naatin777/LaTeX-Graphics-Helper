@@ -2,12 +2,10 @@
 
 ## 0.6.9
 
-- Respect the figure alignment setting and escape LaTeX labels when dropping image or PDF files.
-- Ensure output folders are created automatically before writing generated PDFs.
-- Expand path template placeholders in a single pass without interpreting `$` replacement patterns.
-- Normalize non-Error rejections in progress-tracked URI commands and avoid mutating the shared English locale table.
-- Refactor command execution and figure snippet builders, and expand unit, E2E, and property-based test coverage.
-- Update transitive dependency `minimatch` to 11.0.10.
+- Fix figure alignment and label escaping when dropping files into LaTeX documents.
+- Create missing output folders automatically when saving PDFs.
+- Fix `$` pattern handling in path template expansion.
+- Minor internal fixes and dependency updates.
 
 ## 0.6.8
 
