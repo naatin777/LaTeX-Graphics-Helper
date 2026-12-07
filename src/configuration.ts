@@ -5,33 +5,24 @@ import type { ChromeReleaseChannel, SupportedBrowser } from 'puppeteer-core' wit
 };
 import * as vscode from 'vscode';
 
-import type {
-    ExecutablePath,
-    JpegTemplatePath,
-    PdfTemplatePath,
-    PngTemplatePath,
-    SvgTemplatePath,
-    TemplatePath,
-} from './type';
-
 export interface AppConfig {
-    execPathPdfcrop: ExecutablePath;
-    execPathDrawio: ExecutablePath;
-    execPathPdftocairo: ExecutablePath;
-    execPathPuppeteer: ExecutablePath;
+    execPathPdfcrop: string;
+    execPathDrawio: string;
+    execPathPdftocairo: string;
+    execPathPuppeteer: string;
     puppeteerBrowser: SupportedBrowser;
     puppeteerChannel: ChromeReleaseChannel;
-    outputPathCropPdf: PdfTemplatePath;
-    outputPathSplitPdf: PdfTemplatePath;
-    outputPathConvertDrawioToPdf: PdfTemplatePath;
-    outputPathConvertDrawioToPdfDirectly: PdfTemplatePath;
-    outputPathConvertPdfToPng: PngTemplatePath;
-    outputPathConvertPdfToJpeg: JpegTemplatePath;
-    outputPathConvertPdfToSvg: SvgTemplatePath;
-    outputPathConvertPngToPdf: PdfTemplatePath;
-    outputPathConvertJpegToPdf: PdfTemplatePath;
-    outputPathConvertSvgToPdf: PdfTemplatePath;
-    outputPathClipboardImage: TemplatePath;
+    outputPathCropPdf: string;
+    outputPathSplitPdf: string;
+    outputPathConvertDrawioToPdf: string;
+    outputPathConvertDrawioToPdfDirectly: string;
+    outputPathConvertPdfToPng: string;
+    outputPathConvertPdfToJpeg: string;
+    outputPathConvertPdfToSvg: string;
+    outputPathConvertPngToPdf: string;
+    outputPathConvertJpegToPdf: string;
+    outputPathConvertSvgToPdf: string;
+    outputPathClipboardImage: string;
     figurePlacementOptions: string[];
     figureAlignmentOptions: string[];
     figureGraphicsOptions: string[];
@@ -68,126 +59,156 @@ export function getAppConfig(): AppConfig {
     };
 }
 
-function getExecPathDrawio(): ExecutablePath {
+function getExecPathDrawio(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
     const drawioCommand = configuration.get<string>('execPath.drawio');
     const platform = os.platform();
 
     if (platform === 'win32') {
-        return (drawioCommand || 'draw.io.exe') as ExecutablePath;
+        return drawioCommand || 'draw.io.exe';
     } else if (platform === 'darwin') {
-        return (drawioCommand || 'draw.io') as ExecutablePath;
+        return drawioCommand || 'draw.io';
     } else {
-        return (drawioCommand || 'drawio') as ExecutablePath;
+        return drawioCommand || 'drawio';
     }
 }
 
-function getExecPathPdfcrop(): ExecutablePath {
+function getExecPathPdfcrop(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('execPath.pdfcrop') as ExecutablePath;
+    return configuration.get<string>('execPath.pdfcrop', 'pdfcrop');
 }
 
-function getExecPathPdftocairo(): ExecutablePath {
+function getExecPathPdftocairo(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('execPath.pdftocairo') as ExecutablePath;
+    return configuration.get<string>('execPath.pdftocairo', 'pdftocairo');
 }
 
-function getExecPathPuppeteer(): ExecutablePath {
+function getExecPathPuppeteer(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('execPath.puppeteer') as ExecutablePath;
+    return configuration.get<string>('execPath.puppeteer', '');
 }
 
 function getPuppeteerBrowser(): SupportedBrowser {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('puppeteer.browser') as SupportedBrowser;
+    return configuration.get<SupportedBrowser>('puppeteer.browser', 'chrome');
 }
 
 function getPuppeteerChannel(): ChromeReleaseChannel {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('puppeteer.channel') as ChromeReleaseChannel;
+    return configuration.get<ChromeReleaseChannel>('puppeteer.channel', 'chrome');
 }
 
-function getOutputPathCropPdf(): PdfTemplatePath {
+function getOutputPathCropPdf(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('outputPath.cropPdf') as PdfTemplatePath;
+    return configuration.get<string>(
+        'outputPath.cropPdf',
+        '${fileDirname}/${fileBasenameNoExtension}-crop.pdf',
+    );
 }
 
-function getOutputPathSplitPdf(): PdfTemplatePath {
+function getOutputPathSplitPdf(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('outputPath.splitPdf') as PdfTemplatePath;
+    return configuration.get<string>(
+        'outputPath.splitPdf',
+        '${fileDirname}/${fileBasenameNoExtension}-${page}.pdf',
+    );
 }
 
-function getOutputPathConvertDrawioToPdf(): PdfTemplatePath {
+function getOutputPathConvertDrawioToPdf(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('outputPath.convertDrawioToPdf') as PdfTemplatePath;
+    return configuration.get<string>(
+        'outputPath.convertDrawioToPdf',
+        '${fileDirname}/${fileBasenameNoExtension}/${page}.pdf',
+    );
 }
 
-function getOutputPathConvertDrawioToPdfDirectly(): PdfTemplatePath {
+function getOutputPathConvertDrawioToPdfDirectly(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('outputPath.convertDrawioToPdfDirectly') as PdfTemplatePath;
+    return configuration.get<string>(
+        'outputPath.convertDrawioToPdfDirectly',
+        '${fileDirname}/${fileBasenameNoExtension}.pdf',
+    );
 }
 
-function getOutputPathConvertPdfToPng(): PngTemplatePath {
+function getOutputPathConvertPdfToPng(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('outputPath.convertPdfToPng') as PngTemplatePath;
+    return configuration.get<string>(
+        'outputPath.convertPdfToPng',
+        '${fileDirname}/${fileBasenameNoExtension}-${page}.png',
+    );
 }
 
-function getOutputPathConvertPdfToJpeg(): JpegTemplatePath {
+function getOutputPathConvertPdfToJpeg(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('outputPath.convertPdfToJpeg') as JpegTemplatePath;
+    return configuration.get<string>(
+        'outputPath.convertPdfToJpeg',
+        '${fileDirname}/${fileBasenameNoExtension}-${page}.jpeg',
+    );
 }
 
-function getOutputPathConvertPdfToSvg(): SvgTemplatePath {
+function getOutputPathConvertPdfToSvg(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('outputPath.convertPdfToSvg') as SvgTemplatePath;
+    return configuration.get<string>(
+        'outputPath.convertPdfToSvg',
+        '${fileDirname}/${fileBasenameNoExtension}-${page}.svg',
+    );
 }
 
-function getOutputPathConvertPngToPdf(): PdfTemplatePath {
+function getOutputPathConvertPngToPdf(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('outputPath.convertPngToPdf') as PdfTemplatePath;
+    return configuration.get<string>(
+        'outputPath.convertPngToPdf',
+        '${fileDirname}/${fileBasenameNoExtension}.pdf',
+    );
 }
 
-function getOutputPathConvertJpegToPdf(): PdfTemplatePath {
+function getOutputPathConvertJpegToPdf(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('outputPath.convertJpegToPdf') as PdfTemplatePath;
+    return configuration.get<string>(
+        'outputPath.convertJpegToPdf',
+        '${fileDirname}/${fileBasenameNoExtension}.pdf',
+    );
 }
 
-function getOutputPathConvertSvgToPdf(): PdfTemplatePath {
+function getOutputPathConvertSvgToPdf(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('outputPath.convertSvgToPdf') as PdfTemplatePath;
+    return configuration.get<string>(
+        'outputPath.convertSvgToPdf',
+        '${fileDirname}/${fileBasenameNoExtension}.pdf',
+    );
 }
 
-function getOutputPathClipboardImage(): TemplatePath {
+function getOutputPathClipboardImage(): string {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string>('outputPath.clipboardImage') as TemplatePath;
+    return configuration.get<string>('outputPath.clipboardImage', '${fileDirname}/${dateNow}');
 }
 
 function getFigurePlacementOptions(): string[] {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string[]>('figure.placementOptions') as string[];
+    return configuration.get<string[]>('figure.placementOptions', []);
 }
 
 function getFigureAlignmentOptions(): string[] {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string[]>('figure.alignmentOptions') as string[];
+    return configuration.get<string[]>('figure.alignmentOptions', []);
 }
 
 function getFigureGraphicsOptions(): string[] {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string[]>('figure.graphicsOptions') as string[];
+    return configuration.get<string[]>('figure.graphicsOptions', []);
 }
 
 function getSubfigureVerticalAlignmentOptions(): string[] {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string[]>('subfigure.verticalAlignmentOptions') as string[];
+    return configuration.get<string[]>('subfigure.verticalAlignmentOptions', []);
 }
 
 function getSubfigureWidthOptions(): string[] {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string[]>('subfigure.widthOptions') as string[];
+    return configuration.get<string[]>('subfigure.widthOptions', []);
 }
 
 function getSubfigureSpacingOptions(): string[] {
     const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
-    return configuration.get<string[]>('subfigure.spacingOptions') as string[];
+    return configuration.get<string[]>('subfigure.spacingOptions', []);
 }

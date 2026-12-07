@@ -5,11 +5,10 @@ import type { SinonFakeTimers } from 'sinon';
 import { useFakeTimers } from 'sinon';
 import * as vscode from 'vscode';
 
-import type { Path, TemplatePath } from '../../type';
 import { generatePathFromTemplate } from '../../utils/generate_path_from_template';
 
 describe('generatePathFromTemplate', () => {
-    const sourcePath = '/path/to/my/file.pdf' as Path;
+    const sourcePath = '/path/to/my/file.pdf';
     const workspaceFolder: vscode.WorkspaceFolder = {
         uri: vscode.Uri.file('/path/to'),
         name: 'my-workspace',
@@ -106,7 +105,7 @@ describe('generatePathFromTemplate', () => {
         for (const { description, template, page, expected } of cases) {
             it(`${description} を期待するパスへ置換する`, () => {
                 const result = generatePathFromTemplate(
-                    template as TemplatePath,
+                    template,
                     sourcePath,
                     workspaceFolder,
                     page,
@@ -118,7 +117,7 @@ describe('generatePathFromTemplate', () => {
     });
 
     context('別ワークスペースに対する置換', () => {
-        const inputPath = '/path/to/my/file.pdf' as Path;
+        const inputPath = '/path/to/my/file.pdf';
         const anotherWorkspaceFolder: vscode.WorkspaceFolder = {
             uri: vscode.Uri.file('/workspace'),
             name: 'my-workspace',
@@ -160,7 +159,7 @@ describe('generatePathFromTemplate', () => {
         for (const { template, expected } of cases) {
             it(`テンプレート ${template} を期待するパスへ置換する`, () => {
                 const result = generatePathFromTemplate(
-                    template as TemplatePath,
+                    template,
                     inputPath,
                     anotherWorkspaceFolder,
                     page,
@@ -169,5 +168,33 @@ describe('generatePathFromTemplate', () => {
                 expect(result).to.equal(expected);
             });
         }
+    });
+
+    context('特殊パターンやプレースホルダー文字を含む値が渡されたとき', () => {
+        it('パスやページ名に含まれる $& や $$ を置換パターンとして解釈しない', () => {
+            const specialSource = '/path/to/my/fig_$$_$&.pdf';
+
+            const result = generatePathFromTemplate(
+                '${fileDirname}/${fileBasenameNoExtension}-${page}.pdf',
+                specialSource,
+                workspaceFolder,
+                'tab_$&_$$',
+            );
+
+            expect(result).to.equal(path.join('/path/to/my', 'fig_$$_$&-tab_$&_$$.pdf'));
+        });
+
+        it('パス自体に含まれる ${page} などを連鎖置換しない', () => {
+            const sourceWithPlaceholder = '/path/to/my/${page}.pdf';
+
+            const result = generatePathFromTemplate(
+                '${fileDirname}/${fileBasenameNoExtension}-${page}.pdf',
+                sourceWithPlaceholder,
+                workspaceFolder,
+                'actual-page',
+            );
+
+            expect(result).to.equal(path.join('/path/to/my', '${page}-actual-page.pdf'));
+        });
     });
 });

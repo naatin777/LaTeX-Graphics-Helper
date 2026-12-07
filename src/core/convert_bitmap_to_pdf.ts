@@ -1,15 +1,16 @@
 import { PDFDocument } from 'pdf-lib';
 import * as vscode from 'vscode';
 
-import type { BitmapPath, BitmapType, PdfPath, PdfTemplatePath } from '../type';
+import type { BitmapType } from '../type';
+import { createFolder } from '../utils/create_folder';
 import { generatePathFromTemplate } from '../utils/generate_path_from_template';
 
 export async function convertBitmapToPdf(
-    inputPath: BitmapPath,
-    outputTemplatePath: PdfTemplatePath,
+    inputPath: string,
+    outputTemplatePath: string,
     workspaceFolder: vscode.WorkspaceFolder,
     type: BitmapType,
-): Promise<PdfPath> {
+): Promise<string> {
     const replacedOutputPath = generatePathFromTemplate(
         outputTemplatePath,
         inputPath,
@@ -22,6 +23,7 @@ export async function convertBitmapToPdf(
     const page = pdfDoc.addPage([image.width, image.height]);
     page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
     const pdfBytes = await pdfDoc.save();
+    await createFolder(replacedOutputPath);
     await vscode.workspace.fs.writeFile(vscode.Uri.file(replacedOutputPath), pdfBytes);
-    return replacedOutputPath as PdfPath;
+    return replacedOutputPath;
 }

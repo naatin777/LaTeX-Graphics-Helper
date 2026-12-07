@@ -1,9 +1,9 @@
 import { PDFDocument } from 'pdf-lib';
 import * as vscode from 'vscode';
 
-import type { PdfPath } from '../type';
+import { createFolder } from '../utils/create_folder';
 
-export async function mergePdf(inputPaths: PdfPath[], outputPath: PdfPath): Promise<void> {
+export async function mergePdf(inputPaths: string[], outputPath: string): Promise<void> {
     const mergedPdf = await PDFDocument.create();
 
     for (const inputPath of inputPaths) {
@@ -14,5 +14,6 @@ export async function mergePdf(inputPaths: PdfPath[], outputPath: PdfPath): Prom
     }
 
     const mergedPdfBytes = await mergedPdf.save();
+    await createFolder(outputPath);
     await vscode.workspace.fs.writeFile(vscode.Uri.file(outputPath), mergedPdfBytes);
 }

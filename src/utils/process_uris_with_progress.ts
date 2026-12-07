@@ -20,9 +20,10 @@ export async function processUrisWithProgress(
                 throw new Error(localeMap('workspaceFolderNotFound'));
             }
         } catch (error) {
-            if (error instanceof Error) {
-                errors.push({ uri, reason: error });
-            }
+            errors.push({
+                uri,
+                reason: error instanceof Error ? error : new Error(String(error)),
+            });
         } finally {
             completedCount++;
             const fileName = uri.path.split('/').pop();

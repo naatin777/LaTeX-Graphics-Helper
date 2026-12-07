@@ -1,7 +1,6 @@
 import { PDFDocument } from 'pdf-lib';
 import * as vscode from 'vscode';
 
-import type { PdfPath, PdfTemplatePath } from '../type';
 import { createFolder } from '../utils/create_folder';
 import { generatePathFromTemplate } from '../utils/generate_path_from_template';
 
@@ -14,17 +13,17 @@ import { generatePathFromTemplate } from '../utils/generate_path_from_template';
  * still derive from the user's original file.
  */
 export async function splitPdf(
-    inputPath: PdfPath,
-    outputTemplatePath: PdfTemplatePath,
+    inputPath: string,
+    outputTemplatePath: string,
     workspaceFolder: vscode.WorkspaceFolder,
     pages: string[] = [],
-    templateSourcePath: PdfPath = inputPath,
-): Promise<PdfPath[]> {
+    templateSourcePath: string = inputPath,
+): Promise<string[]> {
     const pdfBuffer = await vscode.workspace.fs.readFile(vscode.Uri.file(inputPath));
     const pdfDocument = await PDFDocument.load(pdfBuffer);
     const pdfPages = pdfDocument.getPages();
 
-    const outputPaths: PdfPath[] = [];
+    const outputPaths: string[] = [];
 
     for (let i = 0; i < pdfPages.length; i++) {
         const outputPath = generatePathFromTemplate(
