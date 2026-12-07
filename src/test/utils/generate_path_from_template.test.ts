@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 
 import { expect } from 'chai';
+import * as fc from 'fast-check';
 import type { SinonFakeTimers } from 'sinon';
 import { useFakeTimers } from 'sinon';
 import * as vscode from 'vscode';
@@ -195,6 +196,25 @@ describe('generatePathFromTemplate', () => {
             );
 
             expect(result).to.equal(path.join('/path/to/my', '${page}-actual-page.pdf'));
+        });
+
+        it('任意のソースパスとページ名で $ パターン解釈や連鎖置換が起きない', () => {
+            const trickyStrings = fc.oneof(
+                fc.string(),
+                fc.constantFrom('$&', '$$', '$1', '${page}', '${file}', '${workspaceFolder}'),
+            );
+
+            fc.assert(
+                fc.property(trickyStrings, trickyStrings, (arbitrarySource, arbitraryPage) => {
+                    const result = generatePathFromTemplate(
+                        '${file}|${page}',
+                        arbitrarySource,
+                        workspaceFolder,
+                        arbitraryPage,
+                    );
+                    expect(result).to.equal(`${arbitrarySource}|${arbitraryPage}`);
+                }),
+            );
         });
     });
 });

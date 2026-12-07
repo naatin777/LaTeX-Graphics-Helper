@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import * as fc from 'fast-check';
 
 import { escapeLatex, escapeLatexLabel } from '../../utils/escape';
 
@@ -35,6 +36,27 @@ describe('エスケープ処理', () => {
                 expect(escaped).to.equal(expected);
             });
         }
+
+        it('任意の文字列に対してエスケープ後の結果に生の特殊文字が残らない', () => {
+            const escapedTokens =
+                /\\(?:textbackslash |textasciicircum |textasciitilde |textbar |textless |textgreater |[%{}&#$_])/g;
+
+            fc.assert(
+                fc.property(fc.string(), (input) => {
+                    const escaped = escapeLatex(input);
+                    const remainder = escaped.replace(escapedTokens, '');
+                    expect(remainder).to.not.match(/[\\%{}&#$^~_|<>]/);
+                }),
+            );
+        });
+
+        it('任意の2文字列の連結に対して準同型である', () => {
+            fc.assert(
+                fc.property(fc.string(), fc.string(), (a, b) => {
+                    expect(escapeLatex(a + b)).to.equal(escapeLatex(a) + escapeLatex(b));
+                }),
+            );
+        });
     });
 
     context('escapeLatexLabel', () => {
@@ -52,5 +74,15 @@ describe('エスケープ処理', () => {
                 expect(label).to.equal(expected);
             });
         }
+
+        it('任意の文字列に対して禁止文字を含まず、2回適用しても結果が変わらない', () => {
+            fc.assert(
+                fc.property(fc.string(), (input) => {
+                    const once = escapeLatexLabel(input);
+                    expect(once).to.not.match(/[\\%{}#]/);
+                    expect(escapeLatexLabel(once)).to.equal(once);
+                }),
+            );
+        });
     });
 });
