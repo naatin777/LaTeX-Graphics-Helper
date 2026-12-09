@@ -2,9 +2,9 @@ import { expect } from 'chai';
 import * as vscode from 'vscode';
 
 import type { DeleteFn, DeleteOptions } from '../../utils/delete_path';
-import { deletePath } from '../../utils/delete_path';
+import { deleteWithFallback } from '../../utils/delete_path';
 
-describe('deletePath', () => {
+describe('deleteWithFallback', () => {
     const uri = vscode.Uri.file('/tmp/target.pdf');
 
     context('useTrash が true のとき', () => {
@@ -14,7 +14,7 @@ describe('deletePath', () => {
                 calls.push(options);
             };
 
-            await deletePath(uri, { useTrash: true }, deleteFn);
+            await deleteWithFallback(deleteFn, uri, { useTrash: true });
 
             expect(calls).to.deep.equal([{ recursive: undefined, useTrash: true }]);
         });
@@ -28,7 +28,7 @@ describe('deletePath', () => {
                 }
             };
 
-            await deletePath(uri, { useTrash: true, recursive: true }, deleteFn);
+            await deleteWithFallback(deleteFn, uri, { useTrash: true, recursive: true });
 
             expect(calls).to.deep.equal([
                 { recursive: true, useTrash: true },
@@ -44,7 +44,7 @@ describe('deletePath', () => {
                 calls.push(options);
             };
 
-            await deletePath(uri, {}, deleteFn);
+            await deleteWithFallback(deleteFn, uri);
 
             expect(calls).to.deep.equal([{ recursive: undefined, useTrash: false }]);
         });

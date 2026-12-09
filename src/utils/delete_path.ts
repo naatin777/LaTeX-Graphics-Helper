@@ -4,12 +4,10 @@ export type DeleteOptions = { recursive?: boolean; useTrash?: boolean };
 
 export type DeleteFn = (uri: vscode.Uri, options: DeleteOptions) => Thenable<void>;
 
-const defaultDeleteFn: DeleteFn = (uri, options) => vscode.workspace.fs.delete(uri, options);
-
-export async function deletePath(
+export async function deleteWithFallback(
+    deleteFn: DeleteFn,
     uri: vscode.Uri,
     options: DeleteOptions = {},
-    deleteFn: DeleteFn = defaultDeleteFn,
 ): Promise<void> {
     if (options.useTrash) {
         try {
@@ -20,4 +18,12 @@ export async function deletePath(
         }
     }
     await deleteFn(uri, { recursive: options.recursive, useTrash: false });
+}
+
+export async function deletePath(uri: vscode.Uri, options: DeleteOptions = {}): Promise<void> {
+    await deleteWithFallback(
+        (target, deleteOptions) => vscode.workspace.fs.delete(target, deleteOptions),
+        uri,
+        options,
+    );
 }
