@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { unlink, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import * as vscode from 'vscode';
@@ -7,6 +7,7 @@ import { Parser } from 'xml2js';
 
 import type { AppConfig } from '../configuration';
 import { createFolder } from '../utils/create_folder';
+import { deletePath } from '../utils/delete_path';
 import { execFileInWorkspace } from '../utils/exec_file_in_workspace';
 import { generatePathFromTemplate } from '../utils/generate_path_from_template';
 import { cropPdf } from './crop_pdf';
@@ -87,7 +88,13 @@ export async function convertDrawioToPdf(
             logicalPdfPath,
         );
     } finally {
-        await Promise.allSettled(temporaryPaths.map((temporaryPath) => unlink(temporaryPath)));
+        await Promise.allSettled(
+            temporaryPaths.map((temporaryPath) =>
+                deletePath(vscode.Uri.file(temporaryPath), {
+                    useTrash: appConfig.deleteUseTrash,
+                }),
+            ),
+        );
     }
 }
 

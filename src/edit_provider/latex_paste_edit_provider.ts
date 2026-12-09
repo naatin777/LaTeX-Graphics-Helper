@@ -8,6 +8,7 @@ import { CLIPBOARD_IMAGE_TYPES } from '../constants';
 import { convertBitmapToPdf } from '../core/convert_bitmap_to_pdf';
 import { localeMap } from '../locale_map';
 import type { FileData } from '../type';
+import { deletePath } from '../utils/delete_path';
 import { generatePathFromTemplate } from '../utils/generate_path_from_template';
 import { createSingleFigureSnippet } from './figure_snippet';
 
@@ -63,7 +64,12 @@ export class LatexPasteEditProvider implements vscode.DocumentPasteEditProvider 
         try {
             if (pickedItem.description === `(${localeMap('builtIn')})`) {
                 if (pickedItem.label === localeMap('pasteAsPdfLabel')) {
-                    const pdfPath = await this.handlePdfPaste(outputPath, data, workspaceFolder);
+                    const pdfPath = await this.handlePdfPaste(
+                        outputPath,
+                        data,
+                        workspaceFolder,
+                        appConfig,
+                    );
                     const relativeFilePath = path.relative(fileDirname, pdfPath);
                     const basename = path.basename(relativeFilePath, '.pdf');
                     const snippet = createSingleFigureSnippet(
@@ -133,6 +139,7 @@ export class LatexPasteEditProvider implements vscode.DocumentPasteEditProvider 
         outputPath: string,
         data: FileData,
         workspaceFolder: vscode.WorkspaceFolder,
+        appConfig: AppConfig,
     ): Promise<string> {
         if (data.type.ext === 'png' || data.type.ext === 'jpeg') {
             const outputPathWithExt = `${outputPath}.${data.type.ext}`;
@@ -143,9 +150,9 @@ export class LatexPasteEditProvider implements vscode.DocumentPasteEditProvider 
                 workspaceFolder,
                 data.type.ext,
             );
-            await vscode.workspace.fs.delete(vscode.Uri.file(outputPathWithExt), {
+            await deletePath(vscode.Uri.file(outputPathWithExt), {
                 recursive: true,
-                useTrash: false,
+                useTrash: appConfig.deleteUseTrash,
             });
             return pdfPath;
         } else {
