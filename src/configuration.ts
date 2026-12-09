@@ -6,6 +6,7 @@ import type { ChromeReleaseChannel, SupportedBrowser } from 'puppeteer-core' wit
 import * as vscode from 'vscode';
 
 export interface AppConfig {
+    deleteUseTrash: boolean;
     execPathPdfcrop: string;
     execPathDrawio: string;
     execPathPdftocairo: string;
@@ -33,6 +34,7 @@ export interface AppConfig {
 
 export function getAppConfig(): AppConfig {
     return {
+        deleteUseTrash: getDeleteUseTrash(),
         execPathPdfcrop: getExecPathPdfcrop(),
         execPathDrawio: getExecPathDrawio(),
         execPathPdftocairo: getExecPathPdftocairo(),
@@ -57,6 +59,11 @@ export function getAppConfig(): AppConfig {
         subfigureWidthOptions: getSubfigureWidthOptions(),
         subfigureSpacingOptions: getSubfigureSpacingOptions(),
     };
+}
+
+function getDeleteUseTrash(): boolean {
+    const configuration = vscode.workspace.getConfiguration('latex-graphics-helper');
+    return configuration.get<boolean>('delete.useTrash', true);
 }
 
 function getExecPathDrawio(): string {

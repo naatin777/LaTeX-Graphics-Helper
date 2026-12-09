@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import * as path from 'node:path';
 
 import * as vscode from 'vscode';
@@ -6,6 +6,7 @@ import * as vscode from 'vscode';
 import type { AppConfig } from '../configuration';
 import { splitPdf } from '../core/split_pdf';
 import { createFolder } from '../utils/create_folder';
+import { deletePath } from '../utils/delete_path';
 import { execFileInWorkspace } from '../utils/exec_file_in_workspace';
 import { generatePathFromTemplate } from '../utils/generate_path_from_template';
 
@@ -74,7 +75,10 @@ async function convertPdfToImage(
         }
         return outputPaths;
     } finally {
-        await rm(temporaryDirectory, { recursive: true, force: true });
+        await deletePath(vscode.Uri.file(temporaryDirectory), {
+            recursive: true,
+            useTrash: appConfig.deleteUseTrash,
+        });
     }
 }
 

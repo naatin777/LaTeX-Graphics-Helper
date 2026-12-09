@@ -270,6 +270,11 @@
         "configuration": {
             "title": "LaTeX Graphics Helper",
             "properties": {
+                "latex-graphics-helper.delete.useTrash": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Move intermediate files to the trash instead of deleting them permanently. When moving to the trash is not possible, the files are deleted permanently."
+                },
                 "latex-graphics-helper.execPath.drawio": {
                     "type": "string",
                     "default": "",
