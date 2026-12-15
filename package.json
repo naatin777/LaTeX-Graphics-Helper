@@ -50,7 +50,7 @@
         "xml2js": "^0.6.2"
     },
     "devDependencies": {
-        "@types/chai": "^4.3.20",
+        "@types/chai": "^5.2.3",
         "@types/mocha": "^10.0.10",
         "@types/node": "^22.18.3",
         "@types/sinon": "^22.0.2",
