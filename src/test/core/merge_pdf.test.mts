@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { expect } from 'chai';
 import { PDFDocument } from 'pdf-lib';
 
-import { mergePdf } from '../../core/merge_pdf';
+import { mergePdf } from '../../core/merge_pdf.js';
 
 async function writePdfWithWidths(filePath: string, widths: number[]): Promise<void> {
     const document = await PDFDocument.create();

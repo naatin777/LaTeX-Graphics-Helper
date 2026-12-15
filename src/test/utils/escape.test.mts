@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import * as fc from 'fast-check';
 
-import { escapeLatex, escapeLatexLabel } from '../../utils/escape';
+import { escapeLatex, escapeLatexLabel } from '../../utils/escape.js';
 
 describe('エスケープ処理', () => {
     context('escapeLatex', () => {

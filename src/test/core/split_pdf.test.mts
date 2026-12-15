@@ -4,9 +4,9 @@ import * as path from 'node:path';
 
 import { expect } from 'chai';
 import { PDFDocument } from 'pdf-lib';
-import * as vscode from 'vscode';
 
-import { splitPdf } from '../../core/split_pdf';
+import { splitPdf } from '../../core/split_pdf.js';
+import vscode from '../vscode_api.js';
 
 async function writeSamplePdf(filePath: string, pageCount: number): Promise<void> {
     const document = await PDFDocument.create();

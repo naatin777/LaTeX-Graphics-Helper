@@ -1,10 +1,10 @@
 import { expect } from 'chai';
 import type { SinonStub } from 'sinon';
 import { restore, stub } from 'sinon';
-import * as vscode from 'vscode';
 
-import { localeMap } from '../../locale_map';
-import { processUrisWithProgress } from '../../utils/process_uris_with_progress';
+import { localeMap } from '../../locale_map.js';
+import { processUrisWithProgress } from '../../utils/process_uris_with_progress.js';
+import vscode from '../vscode_api.js';
 
 describe('processUrisWithProgress', () => {
     let getWorkspaceFolderStub: SinonStub;

@@ -4,20 +4,20 @@ import * as path from 'node:path';
 import { expect } from 'chai';
 import type { SinonStub } from 'sinon';
 import { restore, stub } from 'sinon';
-import * as vscode from 'vscode';
 
-import type { AppConfig } from '../../configuration';
-import { convertDrawioToPdfDirectly } from '../../core/convert_drawio_to_pdf';
-import { localeMap } from '../../locale_map';
-import * as createFolderUtils from '../../utils/create_folder';
-import * as execFileUtils from '../../utils/exec_file_in_workspace';
+import type { AppConfig } from '../../configuration.js';
+import { convertDrawioToPdfDirectly } from '../../core/convert_drawio_to_pdf.js';
+import { localeMap } from '../../locale_map.js';
+import createFolderUtils from '../../utils/create_folder.js';
+import execFileUtils from '../../utils/exec_file_in_workspace.js';
+import vscode from '../vscode_api.js';
 import {
     createPdf,
     createPng,
     createTestDirectory,
     deleteDirectory,
     readPdfPageCount,
-} from './helpers';
+} from './helpers.js';
 
 const commandIds = [
     'latex-graphics-helper.cropPdf',

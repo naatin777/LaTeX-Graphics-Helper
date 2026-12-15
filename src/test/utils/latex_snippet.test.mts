@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 
-import type { AppConfig } from '../../configuration';
-import { LatexSnippet } from '../../utils/latex_snippet';
+import type { AppConfig } from '../../configuration.js';
+import { LatexSnippet } from '../../utils/latex_snippet.js';
 
 describe('LatexSnippet', () => {
     let appConfig: AppConfig;

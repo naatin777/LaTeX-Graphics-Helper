@@ -8,7 +8,7 @@ const workspaceFolder = path.join(os.tmpdir(), 'latex-graphics-helper-vscode-tes
 fs.mkdirSync(workspaceFolder, { recursive: true });
 
 export default defineConfig({
-	files: 'out/test/**/*.test.js',
+	files: ['out/test/**/*.test.js', 'out/test/**/*.test.mjs'],
 	version: '1.107.0',
 	workspaceFolder,
 	mocha: {

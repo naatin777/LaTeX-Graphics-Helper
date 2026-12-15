@@ -4,9 +4,9 @@ import { expect } from 'chai';
 import * as fc from 'fast-check';
 import type { SinonFakeTimers } from 'sinon';
 import { useFakeTimers } from 'sinon';
-import * as vscode from 'vscode';
 
-import { generatePathFromTemplate } from '../../utils/generate_path_from_template';
+import { generatePathFromTemplate } from '../../utils/generate_path_from_template.js';
+import vscode from '../vscode_api.js';
 
 describe('generatePathFromTemplate', () => {
     const sourcePath = '/path/to/my/file.pdf';
