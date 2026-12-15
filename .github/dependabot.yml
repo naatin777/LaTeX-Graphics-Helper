@@ -31,3 +31,5 @@ updates:
     ignore:
       - dependency-name: "@types/node"
       - dependency-name: "@types/vscode"
+      - dependency-name: "@types/chai"
+        update-types: ["version-update:semver-major"]
