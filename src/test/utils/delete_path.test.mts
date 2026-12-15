@@ -1,8 +1,8 @@
 import { expect } from 'chai';
+import * as vscode from 'vscode';
 
 import type { DeleteFn, DeleteOptions } from '../../utils/delete_path.js';
 import { deleteWithFallback } from '../../utils/delete_path.js';
-import vscode from '../vscode_api.js';
 
 describe('deleteWithFallback', () => {
     const uri = vscode.Uri.file('/tmp/target.pdf');

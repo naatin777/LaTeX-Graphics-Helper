@@ -1,6 +1,5 @@
 import { expect } from 'chai';
-
-import vscode from './vscode_api.js';
+import * as vscode from 'vscode';
 
 describe('拡張機能', () => {
     const extensionId = 'naatin777.latex-graphics-helper';

@@ -6,12 +6,12 @@ import * as path from 'node:path';
 import { expect } from 'chai';
 import { PDFDocument } from 'pdf-lib';
 import { restore, stub } from 'sinon';
+import * as vscode from 'vscode';
 
 import type { AppConfig } from '../../configuration.js';
 import { convertDrawioToPdf } from '../../core/convert_drawio_to_pdf.js';
 import type { ExecFileInWorkspaceOptions } from '../../utils/exec_file_in_workspace.js';
 import execFileUtils from '../../utils/exec_file_in_workspace.js';
-import vscode from '../vscode_api.js';
 
 type StubPhase = 'xml' | 'pdf' | 'crop';
 

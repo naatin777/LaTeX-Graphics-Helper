@@ -9,7 +9,8 @@ fs.mkdirSync(workspaceFolder, { recursive: true });
 
 export default defineConfig({
 	files: ['out/test/**/*.test.js', 'out/test/**/*.test.mjs'],
-	version: '1.107.0',
+	// >= 1.119: ESM test files hang the extension host on `import 'vscode'` in earlier versions (microsoft/vscode#285297)
+	version: '1.128.0',
 	workspaceFolder,
 	mocha: {
 		ui: 'bdd',

@@ -1,9 +1,9 @@
 import * as assert from 'node:assert';
 
 import { expect } from 'chai';
+import * as vscode from 'vscode';
 
 import { execFileInWorkspace } from '../../utils/exec_file_in_workspace.js';
-import vscode from '../vscode_api.js';
 
 describe('execFileInWorkspace', () => {
     const workspaceFolder: vscode.WorkspaceFolder = {

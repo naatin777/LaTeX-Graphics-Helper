@@ -2,11 +2,11 @@ import { readdir } from 'node:fs/promises';
 
 import { expect } from 'chai';
 import { restore, stub } from 'sinon';
+import * as vscode from 'vscode';
 
 import type { AppConfig } from '../../configuration.js';
 import { LatexPasteEditProvider } from '../../edit_provider/latex_paste_edit_provider.js';
 import { localeMap } from '../../locale_map.js';
-import vscode from '../vscode_api.js';
 import { createTestDirectory, deleteDirectory, readPdfPageCount } from './helpers.js';
 
 const ONE_PIXEL_PNG = Buffer.from(

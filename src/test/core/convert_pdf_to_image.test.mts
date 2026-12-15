@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import { expect } from 'chai';
 import { PDFDocument } from 'pdf-lib';
 import { restore, stub } from 'sinon';
+import * as vscode from 'vscode';
 
 import type { AppConfig } from '../../configuration.js';
 import {
@@ -14,7 +15,6 @@ import {
     convertPdfToSvg,
 } from '../../core/convert_pdf_to_image.js';
 import execFileUtils from '../../utils/exec_file_in_workspace.js';
-import vscode from '../vscode_api.js';
 
 describe('PDF 画像変換の安全性', () => {
     let dir: string;

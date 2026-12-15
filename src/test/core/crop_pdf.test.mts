@@ -4,11 +4,11 @@ import * as path from 'node:path';
 
 import { expect } from 'chai';
 import { restore, stub } from 'sinon';
+import * as vscode from 'vscode';
 
 import type { AppConfig } from '../../configuration.js';
 import { cropPdf } from '../../core/crop_pdf.js';
 import execFileUtils from '../../utils/exec_file_in_workspace.js';
-import vscode from '../vscode_api.js';
 
 describe('cropPdf', () => {
     let dir: string;

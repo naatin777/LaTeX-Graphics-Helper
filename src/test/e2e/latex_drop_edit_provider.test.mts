@@ -1,7 +1,7 @@
 import { expect } from 'chai';
+import * as vscode from 'vscode';
 
 import { LatexDropEditProvider } from '../../edit_provider/latex_drop_edit_provider.js';
-import vscode from '../vscode_api.js';
 import { createPdf, createTestDirectory, deleteDirectory } from './helpers.js';
 
 describe('LaTeX ドロップ編集プロバイダー', () => {

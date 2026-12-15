@@ -4,9 +4,9 @@ import * as path from 'node:path';
 
 import { expect } from 'chai';
 import { PDFDocument } from 'pdf-lib';
+import * as vscode from 'vscode';
 
 import { convertBitmapToPdf } from '../../core/convert_bitmap_to_pdf.js';
-import vscode from '../vscode_api.js';
 
 const ONE_PIXEL_PNG = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/l0ud5AAAAABJRU5ErkJggg==',
