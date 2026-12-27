@@ -1,0 +1,28 @@
+name: Puppeteer Smoke (Linux)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chrome-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Xvfb
+        run: sudo apt-get install xvfb
+      - name: Compile smoke suite
+        run: npx tsc -p tsconfig.smoke.json
+      - name: Run convertSvgToPdf smoke with real Chrome
+        run: xvfb-run npx vscode-test --config .vscode-test.smoke.mjs
