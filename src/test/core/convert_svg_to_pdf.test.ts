@@ -19,6 +19,50 @@ const appConfig = {
     puppeteerChannel: 'chrome',
 } as AppConfig;
 
+function stubBrowser(pdfError?: unknown) {
+    const events: string[] = [];
+    const result = {
+        events,
+        launchOptions: undefined as unknown,
+        setContentArgs: [] as unknown[],
+        pdfArgs: [] as unknown[],
+    };
+    const fakePage = {
+        setContent: async (...args: unknown[]) => {
+            events.push('setContent');
+            result.setContentArgs = args;
+        },
+        pdf: async (...args: unknown[]) => {
+            events.push('pdf');
+            result.pdfArgs = args;
+            if (pdfError !== undefined) {
+                throw pdfError;
+            }
+            const options = args[0] as { path: string };
+            await writeFile(options.path, '%PDF-1.4 fake');
+        },
+    } as unknown as Page;
+    const fakeBrowser = {
+        newPage: async () => {
+            events.push('newPage');
+            return fakePage;
+        },
+        close: async () => {
+            events.push('close');
+        },
+    } as unknown as Browser;
+    const launchStub = stub(puppeteerUtils, 'launchBrowser').callsFake(async (options) => {
+        events.push('launch');
+        result.launchOptions = options;
+        return fakeBrowser;
+    });
+    const execStub = stub(execFileUtils, 'execFileInWorkspace').callsFake(async () => {
+        events.push('crop');
+        return '';
+    });
+    return Object.assign(result, { launchStub, execStub });
+}
+
 describe('convertSvgToPdf', () => {
     let dir: string;
     let inputPath: string;
@@ -40,50 +84,6 @@ describe('convertSvgToPdf', () => {
 
     function expectedOutputPath(): string {
         return path.join(dir, 'converted', 'diagram.pdf');
-    }
-
-    function stubBrowser(pdfError?: unknown) {
-        const events: string[] = [];
-        const result = {
-            events,
-            launchOptions: undefined as unknown,
-            setContentArgs: [] as unknown[],
-            pdfArgs: [] as unknown[],
-        };
-        const fakePage = {
-            setContent: async (...args: unknown[]) => {
-                events.push('setContent');
-                result.setContentArgs = args;
-            },
-            pdf: async (...args: unknown[]) => {
-                events.push('pdf');
-                result.pdfArgs = args;
-                if (pdfError !== undefined) {
-                    throw pdfError;
-                }
-                const options = args[0] as { path: string };
-                await writeFile(options.path, '%PDF-1.4 fake');
-            },
-        } as unknown as Page;
-        const fakeBrowser = {
-            newPage: async () => {
-                events.push('newPage');
-                return fakePage;
-            },
-            close: async () => {
-                events.push('close');
-            },
-        } as unknown as Browser;
-        const launchStub = stub(puppeteerUtils, 'launchBrowser').callsFake(async (options) => {
-            events.push('launch');
-            result.launchOptions = options;
-            return fakeBrowser;
-        });
-        const execStub = stub(execFileUtils, 'execFileInWorkspace').callsFake(async () => {
-            events.push('crop');
-            return '';
-        });
-        return Object.assign(result, { launchStub, execStub });
     }
 
     it('起動オプションと変換順序を守り、最後にブラウザを閉じる', async () => {
