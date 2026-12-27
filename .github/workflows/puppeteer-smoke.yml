@@ -20,5 +20,9 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Run Puppeteer Chrome smoke
-        run: node scripts/puppeteer-smoke.mjs
+      - name: Install Xvfb
+        run: sudo apt-get install xvfb
+      - name: Compile smoke suite
+        run: npx tsc -p tsconfig.smoke.json
+      - name: Run convertSvgToPdf smoke with real Chrome
+        run: xvfb-run npx vscode-test --config .vscode-test.smoke.mjs
